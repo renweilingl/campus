@@ -28,15 +28,18 @@
 
   <body class="layui-layout-body">
     <div class="layui-layout layui-layout-admin<%= " campus-no-side" unless logged_in? %>">
-      <%# 白顶栏：设计图里左边只有折叠图标、右边是营业状态胶囊和门店胶囊；
-          栏目名不在顶栏，改由内容区标题条承担（见 main 里的 campus-page-title） %>
+      <%# 白顶栏：左边栏目名（2026-11-25 用户要求从内容区标题条移回顶栏），
+          右边营业状态胶囊、门店胶囊和退出 %>
       <header class="layui-header">
+        <% if logged_in? %>
+          <div class="campus-page-title"><%= current_section_title %></div>
+        <% end %>
         <ul class="layui-nav layui-layout-right">
           <% if logged_in? %>
             <% if current_user.shop %>
               <li class="layui-nav-item">
                 <span class="campus-status-pill <%= current_user.shop.status ? "is-open" : "is-closed" %>">
-                  <i class="campus-status-dot"></i><%= current_user.shop.status ? "营业中" : "已停业" %>
+                  <i class="campus-status-dot"></i><%= current_user.shop.status ? "营业中" : "已停业" %><i class="layui-icon layui-icon-down campus-pill-caret"></i>
                 </span>
               </li>
             <% end %>
@@ -106,10 +109,6 @@
       <% end %>
 
       <main class="layui-body campus-body">
-        <%# 设计图的排版：灰底内容区顶部一条栏目名标题条，下面整块白面板承载页面 %>
-        <% if logged_in? %>
-          <div class="campus-page-title"><%= current_section_title %></div>
-        <% end %>
         <% flash.each do |type, message| %>
           <div class="campus-flash campus-flash-<%= type %>">
             <i class="layui-icon <%= type.to_s == "alert" ? "layui-icon-close-fill" : "layui-icon-ok-circle" %>"></i>
