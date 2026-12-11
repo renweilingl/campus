@@ -1,7 +1,10 @@
 <% content_for(:title, "用户管理") %>
 
-<div class="campus-page-head">
-  <%= link_to "新增用户", new_admin_user_path, class: "layui-btn" %>
+<div class="campus-toolbar">
+  <span class="campus-list-count">共 <b><%= @users.size %></b> 个账号，<b><%= @users.count(&:admin?) %></b> 个管理员</span>
+  <div class="campus-toolbar-end">
+    <%= link_to "新增用户", new_admin_user_path, class: "layui-btn layui-btn-sm" %>
+  </div>
 </div>
 
 <% if @users.any? %>
@@ -58,8 +61,8 @@
     </tbody>
   </table>
 <% else %>
-  <div class="layui-card">
-    <div class="layui-card-body campus-empty">
+  <div class="campus-panel">
+    <div class="campus-panel-body campus-empty">
       还没有用户，<%= link_to "新增第一个用户", new_admin_user_path %>。
     </div>
   </div>

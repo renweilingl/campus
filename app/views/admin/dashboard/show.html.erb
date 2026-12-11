@@ -1,24 +1,73 @@
 <% content_for(:title, "管理后台") %>
 
-<div class="layui-row layui-col-space16">
-  <div class="layui-col-xs12 layui-col-md6">
-    <div class="layui-card">
-      <div class="layui-card-header">用户总数</div>
-      <div class="layui-card-body campus-metric"><strong><%= @user_count %></strong></div>
-    </div>
+<div class="campus-hero">
+  <div class="campus-hero-main">
+    <h1>管理后台</h1>
+    <p>当前登录：<%= @user.display_name %>（<%= @user.phone %>）</p>
   </div>
 
-  <div class="layui-col-xs12 layui-col-md6">
-    <div class="layui-card">
-      <div class="layui-card-header">当前管理员</div>
-      <div class="layui-card-body"><%= @user.display_name %>（<%= @user.phone %>）</div>
+  <div class="campus-hero-actions">
+    <%= link_to "用户管理", admin_users_path, class: "layui-btn layui-btn-sm" %>
+    <%= link_to "返回控制台", root_path, class: "layui-btn layui-btn-sm layui-btn-primary" %>
+  </div>
+</div>
+
+<div class="campus-kpis">
+  <%= link_to admin_users_path, class: "campus-kpi" do %>
+    <div class="campus-kpi-top">
+      <span class="campus-kpi-ico">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20a7.5 7.5 0 0115 0"/></svg>
+      </span>
     </div>
+    <div class="campus-kpi-num"><%= @user_count %></div>
+    <div class="campus-kpi-label">账号总数</div>
+  <% end %>
+
+  <div class="campus-kpi is-info">
+    <div class="campus-kpi-top">
+      <span class="campus-kpi-ico">
+        <svg viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4.4-3 7.4-7 9-4-1.6-7-4.6-7-9V6z"/><path d="M9.5 12l1.8 1.8L15 10"/></svg>
+      </span>
+    </div>
+    <div class="campus-kpi-num"><%= @admin_count %></div>
+    <div class="campus-kpi-label">管理员账号</div>
   </div>
 
-  <%# 放在 row 里当整行的一列：.layui-col-space16 的负下边距会把紧跟其后的
-      普通块级元素拽进浮动区，第一行行盒会被旁边的列挤偏。 %>
-  <div class="layui-col-xs12">
-    <%= link_to "返回控制台", root_path, class: "layui-btn layui-btn-primary layui-btn-sm" %>
-    <%= link_to "用户管理", admin_users_path, class: "layui-btn layui-btn-primary layui-btn-sm" %>
+  <div class="campus-kpi">
+    <div class="campus-kpi-top">
+      <span class="campus-kpi-ico">
+        <svg viewBox="0 0 24 24"><path d="M3 9l9-6 9 6v10a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><path d="M9 21v-8h6v8"/></svg>
+      </span>
+    </div>
+    <div class="campus-kpi-num"><%= @shop_count %></div>
+    <div class="campus-kpi-label">已开通门店</div>
+  </div>
+</div>
+
+<div class="campus-panel">
+  <div class="campus-panel-head">
+    <div>
+      <div class="campus-panel-title">管理说明</div>
+      <div class="campus-panel-hint">管理员账号不参与门店经营，只能代建门店与维护账号</div>
+    </div>
+  </div>
+  <div class="campus-panel-body">
+    <div class="campus-quick">
+      <%= link_to admin_users_path, class: "campus-quick-item" do %>
+        <span class="campus-quick-ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20a7.5 7.5 0 0115 0"/></svg></span>
+        <span>
+          <span class="campus-quick-name">用户管理</span>
+          <span class="campus-quick-desc">新增账号、启禁与重置密码</span>
+        </span>
+      <% end %>
+
+      <%= link_to shops_path, class: "campus-quick-item" do %>
+        <span class="campus-quick-ico"><svg viewBox="0 0 24 24"><path d="M3 9l9-6 9 6v10a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg></span>
+        <span>
+          <span class="campus-quick-name">门店管理</span>
+          <span class="campus-quick-desc">代建门店与营业状态</span>
+        </span>
+      <% end %>
+    </div>
   </div>
 </div>

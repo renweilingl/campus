@@ -1,7 +1,10 @@
 <% content_for(:title, "打印机管理") %>
 
-<div class="campus-page-head">
-  <%= link_to "新增打印机", new_printer_path, class: "layui-btn" %>
+<div class="campus-toolbar">
+  <span class="campus-list-count">共 <b><%= @printers.size %></b> 台打印机，<b><%= @printers.count(&:enabled?) %></b> 台已启用</span>
+  <div class="campus-toolbar-end">
+    <%= link_to "新增打印机", new_printer_path, class: "layui-btn layui-btn-sm" %>
+  </div>
 </div>
 
 <% if @printers.any? %>
@@ -41,8 +44,8 @@
     </tbody>
   </table>
 <% else %>
-  <div class="layui-card">
-    <div class="layui-card-body campus-empty">
+  <div class="campus-panel">
+    <div class="campus-panel-body campus-empty">
       还没有打印机，<%= link_to "新增第一台打印机", new_printer_path %>。
     </div>
   </div>

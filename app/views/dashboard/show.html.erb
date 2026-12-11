@@ -1,24 +1,262 @@
 <% content_for(:title, "控制台") %>
 
-<div class="layui-card">
-  <div class="layui-card-header">账号信息</div>
+<% if @shop %>
+  <%# 概览页只回答「今天该干什么」：门店状态 + 需要补货的菜品 + 常用入口。
+      所有数字都来自当前门店的真实记录，不编造订单与营业额。 %>
+  <div class="campus-hero">
+    <div class="campus-hero-main">
+      <h1><%= @shop.name %></h1>
+      <p>
+        <%= Time.zone.today.strftime("%Y 年 %-m 月 %-d 日") %>
+        · <%= @shop.status ? "营业中" : "已停业" %>
+        · <%= @goods_on_sale %> 个菜品在售
+      </p>
+    </div>
 
-  <div class="layui-card-body">
-    <dl class="campus-profile">
-      <dt>手机号</dt>
-      <dd><%= @user.phone %></dd>
-
-      <dt>昵称</dt>
-      <dd><%= @user.nickname.presence || "—" %></dd>
-
-      <dt>角色</dt>
-      <dd><%= @user.role %></dd>
-
-      <dt>状态</dt>
-      <dd><%= @user.status %></dd>
-
-      <dt>注册时间</dt>
-      <dd><%= @user.created_at.strftime("%Y-%m-%d %H:%M") %></dd>
-    </dl>
+    <div class="campus-hero-actions">
+      <% if policy(Good.new).create? %>
+        <%= link_to "新增菜品", new_good_path, class: "layui-btn layui-btn-sm" %>
+      <% end %>
+      <%= link_to "管理营业时间", my_shop_business_hours_path, class: "layui-btn layui-btn-sm layui-btn-primary" %>
+    </div>
   </div>
-</div>
+
+  <%# 库存告警：没有需要补货的菜品时整块不渲染，避免常驻一条无信息量的提示 %>
+  <% if @attention_count.positive? %>
+    <div class="campus-alert" role="status">
+      <span class="campus-alert-ico" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M12 8v5"/><path d="M12 16h.01"/><path d="M10.3 3.9L2.4 17.4A2 2 0 004.1 20.4h15.8a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"/></svg>
+      </span>
+      <div class="campus-alert-txt">
+        <b>库存告急</b>
+        <span class="campus-alert-num"><%= @attention_count %></span> 个在售菜品库存不足 <%= Good::LOW_STOCK_THRESHOLD %> 份<% if @goods_sold_out.positive? %>，其中 <span class="campus-alert-num"><%= @goods_sold_out %></span> 个已售罄<% end %>。
+      </div>
+      <%= link_to "去补货", goods_path, class: "layui-btn layui-btn-sm" %>
+    </div>
+  <% end %>
+
+  <div class="campus-kpis">
+    <%= link_to goods_path, class: "campus-kpi" do %>
+      <div class="campus-kpi-top">
+        <span class="campus-kpi-ico">
+          <svg viewBox="0 0 24 24"><path d="M4 11h16a8 8 0 01-16 0z"/><path d="M12 3v4"/><path d="M3 21h18"/></svg>
+        </span>
+        <% if @goods_off_sale.positive? %>
+          <span class="campus-kpi-tag"><%= @goods_off_sale %> 个已下架</span>
+        <% end %>
+      </div>
+      <div class="campus-kpi-num"><%= @goods_on_sale %><small>/ <%= @goods_total %></small></div>
+      <div class="campus-kpi-label">在售菜品（共 <%= @goods_total %> 个）</div>
+    <% end %>
+
+    <%= link_to goods_path, class: "campus-kpi #{@attention_count.positive? ? "is-warn" : ""}" do %>
+      <div class="campus-kpi-top">
+        <span class="campus-kpi-ico">
+          <svg viewBox="0 0 24 24"><path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4"/><path d="M12 11v10"/></svg>
+        </span>
+        <% if @goods_sold_out.positive? %>
+          <span class="campus-kpi-tag is-danger"><%= @goods_sold_out %> 个售罄</span>
+        <% else %>
+          <span class="campus-kpi-tag">库存正常</span>
+        <% end %>
+      </div>
+      <div class="campus-kpi-num"><%= @attention_count %></div>
+      <div class="campus-kpi-label">库存告急菜品</div>
+    <% end %>
+
+    <%= link_to categories_path, class: "campus-kpi is-info" do %>
+      <div class="campus-kpi-top">
+        <span class="campus-kpi-ico">
+          <svg viewBox="0 0 24 24"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h10"/></svg>
+        </span>
+      </div>
+      <div class="campus-kpi-num"><%= @categories_count %></div>
+      <div class="campus-kpi-label">菜品分类</div>
+    <% end %>
+
+    <%= link_to printers_path, class: "campus-kpi" do %>
+      <div class="campus-kpi-top">
+        <span class="campus-kpi-ico">
+          <svg viewBox="0 0 24 24"><path d="M7 8V3h10v5"/><path d="M3 8h18v9a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><path d="M7 15h10v6H7z"/></svg>
+        </span>
+        <% if @printers_total.positive? && @printers_enabled.zero? %>
+          <span class="campus-kpi-tag is-warn">全部停用</span>
+        <% end %>
+      </div>
+      <div class="campus-kpi-num"><%= @printers_enabled %><small>/ <%= @printers_total %></small></div>
+      <div class="campus-kpi-label">已启用打印机</div>
+    <% end %>
+  </div>
+
+  <div class="campus-cols">
+    <div class="campus-stack">
+      <div class="campus-panel">
+        <div class="campus-panel-head">
+          <div>
+            <div class="campus-panel-title">待补货菜品</div>
+            <div class="campus-panel-hint">在售且库存不高于 <%= Good::LOW_STOCK_THRESHOLD %> 份</div>
+          </div>
+          <% if @attention_count > @attention_preview.size %>
+            <%= link_to "查看全部 #{@attention_count} 个", goods_path, class: "layui-btn layui-btn-xs layui-btn-primary" %>
+          <% end %>
+        </div>
+
+        <% if @attention_preview.any? %>
+          <div class="campus-panel-body is-flush">
+            <div class="campus-stock-list">
+              <% @attention_preview.each do |good| %>
+                <div class="campus-stock-row">
+                  <div class="campus-stock-main">
+                    <div class="campus-stock-name"><%= good.name %></div>
+                    <div class="campus-stock-meta"><%= good.category&.name || "未分类" %> · <%= good.price_in_yuan %> 元 / <%= good.unit %></div>
+                  </div>
+                  <% if good.stock.zero? %>
+                    <span class="campus-stock-num is-out">已售罄</span>
+                  <% else %>
+                    <span class="campus-stock-num">剩 <%= good.stock %></span>
+                  <% end %>
+                  <%= link_to "编辑", edit_good_path(good), class: "layui-btn layui-btn-xs layui-btn-primary" %>
+                </div>
+              <% end %>
+            </div>
+          </div>
+        <% else %>
+          <div class="campus-panel-body">
+            <div class="campus-empty">全部在售菜品库存充足，暂时不用补货。</div>
+          </div>
+        <% end %>
+      </div>
+
+      <div class="campus-panel">
+        <div class="campus-panel-head">
+          <div class="campus-panel-title">快捷入口</div>
+        </div>
+        <div class="campus-panel-body">
+          <div class="campus-quick">
+            <%= link_to goods_path, class: "campus-quick-item" do %>
+              <span class="campus-quick-ico"><svg viewBox="0 0 24 24"><path d="M4 11h16a8 8 0 01-16 0z"/><path d="M12 3v4"/></svg></span>
+              <span>
+                <span class="campus-quick-name">菜品列表</span>
+                <span class="campus-quick-desc">改价格、库存与上下架</span>
+              </span>
+            <% end %>
+
+            <%= link_to categories_path, class: "campus-quick-item" do %>
+              <span class="campus-quick-ico"><svg viewBox="0 0 24 24"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h10"/></svg></span>
+              <span>
+                <span class="campus-quick-name">菜品分类</span>
+                <span class="campus-quick-desc">排序与显示控制</span>
+              </span>
+            <% end %>
+
+            <%= link_to printers_path, class: "campus-quick-item" do %>
+              <span class="campus-quick-ico"><svg viewBox="0 0 24 24"><path d="M7 8V3h10v5"/><path d="M3 8h18v9a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg></span>
+              <span>
+                <span class="campus-quick-name">打印机</span>
+                <span class="campus-quick-desc">小票出票设备</span>
+              </span>
+            <% end %>
+
+            <%= link_to edit_my_shop_path, class: "campus-quick-item" do %>
+              <span class="campus-quick-ico"><svg viewBox="0 0 24 24"><path d="M3 9l9-6 9 6v10a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><path d="M9 21v-8h6v8"/></svg></span>
+              <span>
+                <span class="campus-quick-name">我的店铺</span>
+                <span class="campus-quick-desc">基础信息与费用</span>
+              </span>
+            <% end %>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="campus-stack">
+      <div class="campus-panel">
+        <div class="campus-panel-head">
+          <div class="campus-panel-title">营业时间</div>
+          <%= link_to "设置", my_shop_business_hours_path, class: "layui-btn layui-btn-xs layui-btn-primary" %>
+        </div>
+        <div class="campus-panel-body">
+          <% if @hours.any? %>
+            <div class="campus-hours">
+              <% @hours.each do |hour| %>
+                <div class="campus-hour-row">
+                  <span><i class="layui-icon layui-icon-clock"></i> <%= hour.label %></span>
+                  <span class="campus-kpi-tag"><%= hour.cross_day? ? "跨天" : "当日" %></span>
+                </div>
+              <% end %>
+            </div>
+          <% else %>
+            <div class="campus-empty">还没设置营业时间段，学生端无法判断是否可下单。</div>
+          <% end %>
+        </div>
+      </div>
+
+      <div class="campus-panel">
+        <div class="campus-panel-head">
+          <div class="campus-panel-title">账号信息</div>
+        </div>
+        <div class="campus-panel-body">
+          <div class="campus-facts">
+            <div class="campus-fact">
+              <div class="campus-fact-label">手机号</div>
+              <div class="campus-fact-val"><%= @user.phone %></div>
+            </div>
+            <div class="campus-fact">
+              <div class="campus-fact-label">昵称</div>
+              <div class="campus-fact-val"><%= @user.nickname.presence || "—" %></div>
+            </div>
+            <div class="campus-fact">
+              <div class="campus-fact-label">角色</div>
+              <div class="campus-fact-val"><%= @user.role %></div>
+            </div>
+            <div class="campus-fact">
+              <div class="campus-fact-label">店铺编码</div>
+              <div class="campus-fact-val"><%= @shop.store_code %></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<% else %>
+  <%# 管理员账号可以不绑门店：概览只留账号信息和一个去建门店的入口 %>
+  <div class="campus-hero">
+    <div class="campus-hero-main">
+      <h1><%= @user.display_name %></h1>
+      <p>当前账号还没有绑定门店，绑定后才能管理菜品、分类与打印机。</p>
+    </div>
+    <div class="campus-hero-actions">
+      <% if policy(Shop.new).create? %>
+        <%= link_to "新增门店", new_shop_path, class: "layui-btn layui-btn-sm" %>
+        <%= link_to "用户管理", admin_users_path, class: "layui-btn layui-btn-sm layui-btn-primary" %>
+      <% end %>
+    </div>
+  </div>
+
+  <div class="campus-panel">
+    <div class="campus-panel-head">
+      <div class="campus-panel-title">账号信息</div>
+    </div>
+    <div class="campus-panel-body">
+      <div class="campus-facts">
+        <div class="campus-fact">
+          <div class="campus-fact-label">手机号</div>
+          <div class="campus-fact-val"><%= @user.phone %></div>
+        </div>
+        <div class="campus-fact">
+          <div class="campus-fact-label">昵称</div>
+          <div class="campus-fact-val"><%= @user.nickname.presence || "—" %></div>
+        </div>
+        <div class="campus-fact">
+          <div class="campus-fact-label">角色</div>
+          <div class="campus-fact-val"><%= @user.role %></div>
+        </div>
+        <div class="campus-fact">
+          <div class="campus-fact-label">注册时间</div>
+          <div class="campus-fact-val"><%= @user.created_at.strftime("%Y-%m-%d") %></div>
+        </div>
+      </div>
+    </div>
+  </div>
+<% end %>

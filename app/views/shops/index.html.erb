@@ -1,11 +1,14 @@
 <% content_for(:title, "门店管理") %>
 
-<%# 门店只能由管理员代建，非管理员不给入口；空页头只剩 margin，所以整块不渲染 %>
-<% if policy(Shop.new).create? %>
-  <div class="campus-page-head">
-    <%= link_to "新增门店", new_shop_path, class: "layui-btn" %>
-  </div>
-<% end %>
+<div class="campus-toolbar">
+  <span class="campus-list-count">共 <b><%= @shops.size %></b> 家门店，<b><%= @shops.count(&:status) %></b> 家营业中</span>
+  <%# 门店只能由管理员代建，非管理员不给入口 %>
+  <% if policy(Shop.new).create? %>
+    <div class="campus-toolbar-end">
+      <%= link_to "新增门店", new_shop_path, class: "layui-btn layui-btn-sm" %>
+    </div>
+  <% end %>
+</div>
 
 <% if @shops.any? %>
   <table class="layui-table">
@@ -56,8 +59,8 @@
     </tbody>
   </table>
 <% else %>
-  <div class="layui-card">
-    <div class="layui-card-body campus-empty">
+  <div class="campus-panel">
+    <div class="campus-panel-body campus-empty">
       <%# 非管理员点进新增页就是 403，所以空状态不能再给链接 %>
       <% if policy(Shop.new).create? %>
         还没有门店，<%= link_to "新增第一个门店", new_shop_path %>。

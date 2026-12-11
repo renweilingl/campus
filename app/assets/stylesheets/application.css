@@ -8,87 +8,183 @@
  * 原则：只写 layui 没有的东西，以及必须改的默认值，不要在这里重新实现组件。
  * body 的字号和字体族故意不写，沿用 layui 的 14px / -apple-system + PingFang SC。
  *
- * 配色与排版取样自 2026-11-24 的设计图（商家中心风格）：
- * 白侧栏 + 蓝色主色 #409eff + 灰底内容区 + 栏目名标题条 + 白面板 + 线框表格 + 文字链接操作。
+ * 配色与排版改为「校园食光」绿系（2026-12-11 由商家中心蓝稿换肤）：
+ * 翠竹绿主色 #16A34A + 浅绿灰底 #F4FAF6 + 16px 圆角白卡 + 线框表格 + 文字链接操作。
+ * 同一套变量在 [data-theme="dark"] 下切成墨绿夜航，切换逻辑在 application.js。
+ *
+ * 改动约定：所有页面只引用 .campus-* 与 layui 原始类名，颜色一律走变量，
+ * 这样深色模式不需要为每个组件再写一份覆盖。
  */
 
+/* ============================ 设计变量 ============================ */
 :root {
-  --bg: #f0f2f5;
-  --card: #fff;
-  --text: #303133;
-  --muted: #909399;
-  --line: #ebeef5;
-  /* 对齐 .layui-btn 的 background-color，否则链接和按钮会是两种颜色 */
-  --accent: #409eff;
-  --danger: #f56c6c;
-  --ok: #67c23a;
-  --warn: #e6a23c;
-  /* 侧栏：白底、灰字、选中项浅蓝圆角胶囊 */
-  --side-bg: #fff;
-  --side-text: #303133;
-  --side-icon: #606266;
-  --side-hover: #f5f7fa;
-  --side-active-bg: #ecf5ff;
+  --primary: #16a34a;
+  --primary-deep: #0b7a3b;
+  --primary-soft: #22c55e;
+  /* 兼容旧规则里对 --accent 的引用，统一指向绿主色 */
+  --accent: var(--primary);
+  --accent-text: var(--primary-deep);
+
+  --bg: #f4faf6;
+  --card: #ffffff;
+  --surface: #fafdfb;
+  --surface-2: #f1f7f3;
+  --line: #e4efe8;
+  --line-soft: #f1f7f3;
+  --grid: #eaf1ec;
+  --tint: #dcfce7;
+  --tint-2: #cdefda;
+  --track: #e2ece6;
+  --knob: #ffffff;
+
+  --ink: #0e2419;
+  --ink-2: #3d5b4a;
+  --muted: #7c9787;
+  --muted-2: #a6bcaf;
+
+  --warn: #b45309;
+  --warn-bg: #fef3c7;
+  --warn-line: #fde68a;
+  --danger: #b91c1c;
+  --danger-bg: #fee2e2;
+  --info: #0e7490;
+  --info-bg: #cffafe;
+  --ok: var(--primary);
+
+  --side-bg: #ffffff;
+  --side-text: var(--ink);
+  --side-icon: var(--ink-2);
+  --side-hover: var(--surface-2);
+  --side-active-bg: var(--tint);
+
+  --radius: 16px;
+  --radius-sm: 10px;
+  --gap: 18px;
+  --shadow: 0 1px 2px rgba(16, 60, 38, 0.04), 0 10px 26px -14px rgba(16, 60, 38, 0.16);
+  --shadow-lift: 0 2px 8px rgba(16, 60, 38, 0.06), 0 24px 44px -20px rgba(16, 60, 38, 0.26);
+  --spring: cubic-bezier(0.22, 0.88, 0.3, 1);
+}
+
+/* 深色 · 墨绿夜航 */
+[data-theme="dark"] {
+  --accent-text: var(--primary-soft);
+  --bg: #0a1512;
+  --card: #10201a;
+  --surface: #0d1b16;
+  --surface-2: #16291f;
+  --line: #20342a;
+  --line-soft: #1a2a22;
+  --grid: #1e2f26;
+  --tint: #17301f;
+  --tint-2: #1b3a26;
+  --track: #28402f;
+  --knob: #e8f5ec;
+
+  --ink: #e9f6ee;
+  --ink-2: #a8c4b5;
+  --muted: #7c9a88;
+  --muted-2: #8aa79a;
+
+  --warn: #fbbf24;
+  --warn-bg: rgba(245, 158, 11, 0.16);
+  --warn-line: rgba(245, 158, 11, 0.3);
+  --danger: #fca5a5;
+  --danger-bg: rgba(239, 68, 68, 0.16);
+  --info: #67e8f9;
+  --info-bg: rgba(6, 182, 212, 0.16);
+
+  --side-bg: #0d1b16;
+  --side-text: var(--ink);
+  --side-icon: var(--ink-2);
+  --side-hover: #16291f;
+  /* 比 --tint 再亮一档，否则选中胶囊和侧栏底色几乎分不出来 */
+  --side-active-bg: #1b3a26;
+
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 12px 28px -16px rgba(0, 0, 0, 0.7);
+}
+
+/* ============================ 基础 ============================ */
+html {
+  -webkit-text-size-adjust: 100%;
+  color-scheme: light;
+}
+
+[data-theme="dark"] html,
+html[data-theme="dark"] {
+  color-scheme: dark;
 }
 
 body {
   background: var(--bg);
-  color: var(--text);
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+  font-feature-settings: "tnum";
+  transition: background 0.35s ease, color 0.35s ease;
 }
 
 a {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
-/* --- 左侧导航布局（layui-layout-admin）---
- * 定位和宽度用 layui 自带的：header 固定 60px、side 固定 200px、body left:200px。
- * 与设计图对齐的两处调整：侧栏从 top:0 通高（品牌块放在侧栏里），
- * header 让出侧栏宽度（left:200px）变成一条白底顶栏。
- * 另补 layui 没给的：
- *   1. side 的底色——.layui-side 本身没有 background；
- *   2. body 的 overflow——它是 absolute 且 top/bottom 都定了，不加 overflow-y
- *      长页面会被裁掉，而且整个窗口没有滚动条；
- *   3. 移动端——layui 2.13 的 admin 布局没有任何媒体查询，200px 侧栏在小屏上
- *      会吃掉大半宽度，所以 <768px 把侧栏变成 header 下的横向标签条
- *      （同一份 markup，不复制导航）。
+/* 主色兜底：layui 的全局链接色是蓝色，直接覆盖 */
+a:hover {
+  color: var(--primary);
+}
+
+/* ======================= 左侧导航布局 =======================
+ * 定位和宽度用 layui 自带的：header 固定 60px、side 固定 240px、body left:240px。
+ * 与设计图对齐的三处调整：侧栏从 top:0 通高（品牌块放在侧栏里）、
+ * header 让出侧栏宽度变成一条白底顶栏、body 补 overflow-y。
  */
 .layui-layout-admin .campus-side {
   top: 0;
   width: 240px;
   background: var(--side-bg);
   border-right: 1px solid var(--line);
+  transition: background 0.35s ease, border-color 0.35s ease;
 }
 
-/* 品牌块在侧栏顶部：设计图是左对齐的深色粗体字，不是居中的白字 */
+/* 品牌块：绿色方块标记 + 深色粗体字 */
 .campus-brand {
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: 10px;
   height: 64px;
-  line-height: 64px;
-  padding: 0 24px;
+  padding: 0 20px;
   font-size: 17px;
   font-weight: 700;
   color: var(--side-text);
 }
 
-/* 品牌块占了 60px，scroll 区不能再是 100% 高，否则溢出侧栏 */
+.campus-brand::before {
+  content: "";
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background: linear-gradient(140deg, var(--primary-soft), var(--primary-deep));
+  box-shadow: 0 4px 10px -3px rgba(22, 163, 74, 0.6);
+}
+
+/* 品牌块占了 64px，scroll 区不能再是 100% 高，否则溢出侧栏 */
 .campus-side .layui-side-scroll {
   height: auto;
 }
 
-/* 侧栏里的 ul.layui-nav 自带 #2f363c 深灰底，会盖住白底，改成透明 */
+/* 侧栏里的 ul.layui-nav 自带深灰底，会盖住白底，改成透明 */
 .campus-side .layui-nav {
   background-color: transparent;
 }
 
-/* 菜单项左右收 8px，给选中/悬停的圆角胶囊留出内缩；
-   行高对齐设计图的 52px 一行 */
+/* 菜单项左右收 8px，给选中/悬停的圆角胶囊留出内缩；行高对齐 48px */
 .campus-side .layui-nav-tree .layui-nav-item a {
   margin: 2px 8px;
-  padding: 0 16px;
-  border-radius: 6px;
-  height: 52px;
-  line-height: 52px;
+  padding: 0 14px;
+  border-radius: 8px;
+  height: 48px;
+  line-height: 48px;
   color: var(--side-text);
+  transition: background 0.18s var(--spring), color 0.18s var(--spring);
 }
 
 .campus-side .layui-nav-tree .layui-nav-item a:hover {
@@ -96,8 +192,7 @@ a {
   color: var(--side-text);
 }
 
-/* 选中项：浅蓝底 + 蓝字的圆角胶囊，替代 layui 默认的整行色块；
-   底色只给内层 a（li/dd 保持透明），否则胶囊的内缩和圆角会被整行底色盖掉 */
+/* 选中项：浅绿底 + 绿字的圆角胶囊，替代 layui 默认的整行色块 */
 .campus-side .layui-nav-tree .layui-this {
   background-color: transparent;
 }
@@ -105,32 +200,31 @@ a {
 .campus-side .layui-nav-tree .layui-this > a,
 .campus-side .layui-nav-tree .layui-this > a:hover {
   background-color: var(--side-active-bg);
-  color: var(--accent);
+  color: var(--accent-text);
+  font-weight: 600;
 }
 
-/* 导航图标：layui 默认 .layui-icon 是深灰、贴基线；这里跟文字走并垂直居中，
-   选中项跟着变蓝 */
+/* 导航图标跟文字走并垂直居中，选中项跟着变绿 */
 .campus-side .layui-nav .layui-icon {
-  margin-right: 8px;
+  margin-right: 10px;
   padding: 0;
   color: var(--side-icon);
   vertical-align: middle;
 }
 
 .campus-side .layui-nav .layui-this > a .layui-icon {
-  color: var(--accent);
+  color: var(--primary);
 }
 
-/* --- 二级导航（菜品分组）---
- * layui 树形子菜单默认是半透明黑底 + 白字（配深色侧栏），白侧栏下要改成
- * 透明底 + 灰字；选中子项沿用一级的浅蓝胶囊 */
+/* --- 二级导航（菜品分组）--- */
 .campus-side .layui-nav-tree .layui-nav-child {
   background-color: transparent;
 }
 
-/* 子项缩进到父项文字下方；一级 a 的 margin/圆角/行高规则是后代选择器，子项同样吃到 */
 .campus-side .layui-nav-tree .layui-nav-child a {
-  padding: 0 16px 0 48px;
+  padding: 0 14px 0 46px;
+  height: 42px;
+  line-height: 42px;
   color: var(--side-icon);
 }
 
@@ -146,55 +240,121 @@ a {
 .campus-side .layui-nav-tree .layui-nav-child dd.layui-this > a,
 .campus-side .layui-nav-tree .layui-nav-child dd.layui-this > a:hover {
   background-color: var(--side-active-bg);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
-/* 展开态父项被 layui 用 !important 强制白字（深色底假设），这里同权重压回深灰 */
+/* 展开态父项被 layui 用 !important 强制白字（深色底假设），这里同权重压回正文色 */
 .campus-side .layui-nav-tree .layui-nav-itemed > a,
 .campus-side .layui-nav-tree .layui-nav-itemed > a:hover {
   color: var(--side-text) !important;
 }
 
-/* --- 顶栏：纯白一条，右侧状态胶囊 + 门店胶囊 + 退出，无阴影 --- */
+/* --- 顶栏：白（深色下为深绿）一条，右侧主题切换 + 状态胶囊 + 门店胶囊 + 退出 --- */
 .layui-layout-admin .layui-header {
   left: 240px;
-  background-color: #fff;
+  background-color: var(--card);
+  border-bottom: 1px solid var(--line);
+  transition: background 0.35s ease, border-color 0.35s ease;
 }
 
 .campus-no-side .layui-header {
   left: 0;
 }
 
-.layui-header {
-  border-bottom: 1px solid var(--line);
-}
-
 .layui-header .layui-layout-right .layui-nav-item {
   line-height: 60px;
 }
 
-/* 营业状态胶囊：营业绿、停业灰，圆点 + 文字 */
+/* 顶栏右侧的导航条在深色下会被 layui 的深色底盖住 */
+.layui-header .layui-nav {
+  background-color: transparent;
+}
+
+.layui-header .layui-nav .layui-nav-item a {
+  color: var(--ink-2);
+}
+
+/* 栏目名：顶栏左侧，600 字重 */
+.campus-page-title {
+  display: inline-block;
+  line-height: 60px;
+  padding: 0 24px;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+/* 主题切换按钮：日间显示月亮，夜间显示太阳 */
+.campus-theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink-2);
+  cursor: pointer;
+  vertical-align: middle;
+  transition: background 0.18s, border-color 0.18s, color 0.18s;
+}
+
+.campus-theme-toggle:hover {
+  background: var(--surface-2);
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.campus-theme-toggle svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.campus-theme-toggle .ico-sun {
+  display: none;
+}
+
+[data-theme="dark"] .campus-theme-toggle .ico-sun {
+  display: block;
+}
+
+[data-theme="dark"] .campus-theme-toggle .ico-moon {
+  display: none;
+}
+
+/* 营业状态胶囊：营业绿、停业灰 */
 .campus-status-pill {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 32px;
-  padding: 0 14px;
+  height: 30px;
+  padding: 0 12px;
   border: 1px solid transparent;
-  border-radius: 16px;
-  font-size: 13px;
+  border-radius: 999px;
+  font-size: 12.5px;
   vertical-align: middle;
 }
 
 .campus-status-pill.is-open {
-  background: #f0f9eb;
-  border-color: #c2e7b0;
-  color: var(--ok);
+  background: var(--tint);
+  border-color: var(--tint-2);
+  color: var(--primary-deep);
+}
+
+[data-theme="dark"] .campus-status-pill.is-open {
+  color: var(--primary-soft);
 }
 
 .campus-status-pill.is-closed {
-  background: #f4f4f5;
-  border-color: #d3d4d6;
+  background: var(--surface-2);
+  border-color: var(--line);
   color: var(--muted);
 }
 
@@ -205,7 +365,10 @@ a {
   background: currentColor;
 }
 
-/* 设计图的状态胶囊文字后带一个小箭头 */
+.campus-status-pill.is-open .campus-status-dot {
+  box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.18);
+}
+
 .campus-pill-caret {
   margin-left: 2px;
   font-size: 12px;
@@ -216,20 +379,19 @@ a {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  height: 36px;
+  height: 34px;
   padding: 0 14px 0 5px;
-  background: #fff;
+  background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 18px;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+  border-radius: 999px;
   font-size: 13px;
-  color: var(--text);
+  color: var(--ink);
   vertical-align: middle;
 }
 
 .campus-shop-avatar {
-  width: 26px;
-  height: 26px;
+  width: 24px;
+  height: 24px;
   border-radius: 50%;
 }
 
@@ -240,7 +402,7 @@ a {
 }
 
 .campus-logout {
-  padding: 0 16px;
+  padding: 0 14px;
   border: 0;
   background: none;
   font: inherit;
@@ -248,52 +410,40 @@ a {
   line-height: inherit;
   color: var(--muted);
   cursor: pointer;
-  transition: color 0.3s;
+  transition: color 0.2s;
 }
 
 .campus-logout:hover {
-  color: var(--accent);
+  color: var(--primary);
 }
 
-/* --- 内容区：设计图里工作区是一张圆角白卡片，浮在灰底上，
-     与左导航、顶栏之间各留一道灰缝（间距），不是通栏白纸 --- */
+/* --- 内容区：工作区是一张圆角白卡，浮在浅绿灰底上 --- */
 .layui-body.campus-body {
   left: 240px;
   padding: 0 0 48px;
   overflow-y: auto;
   background: var(--bg);
-  /* flex 列让白卡片撑满剩余高度，设计图里白纸是铺到视口底的 */
   display: flex;
   flex-direction: column;
+  transition: background 0.35s ease;
 }
 
-/* 未登录时不渲染侧栏（只有登录页），body 不能还留着侧栏左偏移 */
 .campus-no-side .layui-body {
   left: 0;
   background: var(--bg);
 }
 
-/* 栏目名：放在顶栏左侧（2026-11-25 用户要求从内容区标题条移回顶栏），
-   在 60px 白顶栏里垂直居中，不再占内容区一条灰带 */
-.campus-page-title {
-  display: inline-block;
-  line-height: 60px;
-  padding: 0 24px;
-  font-size: 16px;
-  font-weight: 700;
-  color: var(--text);
-}
-
-/* 白卡片：四周 12px 灰缝就是工作区与左导航 / 顶栏 / 视口边的间距；
-   视图自带的 layui-card 在卡片内退成透明避免双层边框 */
 .campus-page-panel {
   flex: 1;
   margin: 12px;
-  padding: 20px 24px;
+  padding: 22px 24px;
   background: var(--card);
-  border-radius: 8px;
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  transition: background 0.35s ease, box-shadow 0.35s ease;
 }
 
+/* 视图自带的 layui-card 在面板内退成透明避免双层边框 */
 .campus-page-panel .layui-card {
   border: 0;
   box-shadow: none;
@@ -308,129 +458,295 @@ a {
   padding: 24px 0;
 }
 
-@media screen and (max-width: 767.98px) {
-  .layui-layout-admin .layui-header {
-    left: 0;
-  }
+/* --- 前台表格：设计图是线框表（只有横分隔线）+ 浅灰表头 + 文字链接操作 --- */
+.campus-page-panel .layui-table {
+  margin: 0;
+  background: transparent;
+  color: var(--ink);
+}
 
-  /* 侧栏脱离 fixed 变成文档流里的横条；header 是 fixed 不占流，用 margin 顶开 */
-  .layui-layout-admin .campus-side {
-    position: static;
-    width: 100%;
-    margin-top: 60px;
-    border-right: 0;
-    border-bottom: 1px solid var(--line);
-  }
+.campus-page-panel .layui-table th,
+.campus-page-panel .layui-table td {
+  padding: 15px 16px;
+  border-width: 0;
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink);
+}
 
-  .campus-brand {
-    height: 40px;
-    line-height: 40px;
-    font-size: 14px;
-  }
+.campus-page-panel .layui-table thead th {
+  padding: 12px 16px;
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--line);
+  font-weight: 600;
+  font-size: 13px;
+  color: var(--ink-2);
+}
 
-  .layui-side-scroll,
-  .layui-layout-admin .campus-side .layui-nav-tree {
-    width: 100%;
-  }
+.campus-page-panel .layui-table thead th:first-child {
+  border-top-left-radius: 10px;
+  border-bottom-left-radius: 10px;
+}
 
-  .layui-layout-admin .campus-side .layui-nav-tree {
-    display: flex;
-  }
+.campus-page-panel .layui-table thead th:last-child {
+  border-top-right-radius: 10px;
+  border-bottom-right-radius: 10px;
+}
 
-  .layui-layout-admin .campus-side .layui-nav-item {
-    flex: 1;
-    width: auto;
-    text-align: center;
-  }
+.campus-page-panel .layui-table tbody tr:hover,
+.campus-page-panel .layui-table tbody tr:hover td {
+  background: var(--surface-2);
+}
 
-  /* 横条排多项时默认内边距放不下图标，收窄让位；胶囊内缩也收小 */
-  .layui-layout-admin .campus-side .layui-nav-tree .layui-nav-item a {
-    margin: 4px 2px;
-    padding: 0 6px;
-  }
+/* layui 默认给表格加了外框线，绿稿只留横线 */
+.campus-page-panel .layui-table > tbody > tr > td:first-child,
+.campus-page-panel .layui-table > tbody > tr > td:last-child {
+  border-left: 0;
+  border-right: 0;
+}
 
-  /* 二级分组在横条里拍平：藏掉父项，两个子项并排当普通标签 */
-  .layui-layout-admin .campus-side .campus-nav-group {
-    display: flex;
-    flex: 2;
-  }
+/* xs 按钮在表格里退成文字链接：编辑绿、删除红、停业橙 */
+.campus-page-panel .layui-table .layui-btn-xs {
+  padding: 0 6px;
+  border: 0;
+  background: none;
+  font-size: 13.5px;
+  color: var(--accent-text);
+}
 
-  .layui-layout-admin .campus-side .campus-nav-group > a {
-    display: none;
-  }
+.campus-page-panel .layui-table .layui-btn-xs:hover {
+  background: none;
+  text-decoration: underline;
+}
 
-  .campus-side .layui-nav-tree .campus-nav-group .layui-nav-child {
-    display: flex;
-    width: 100%;
-  }
+.campus-page-panel .layui-table .layui-btn-xs.layui-btn-primary {
+  border: 0;
+  background: none;
+  color: var(--accent-text);
+}
 
-  .campus-side .layui-nav-tree .campus-nav-group .layui-nav-child dd {
-    flex: 1;
-    text-align: center;
-  }
+.campus-page-panel .layui-table .layui-btn-xs.layui-btn-danger {
+  background: none;
+  color: var(--danger);
+}
 
-  .campus-side .layui-nav-tree .campus-nav-group .layui-nav-child a {
-    padding: 0 6px;
-  }
+.campus-page-panel .layui-table .layui-btn-xs.layui-btn-warm {
+  background: none;
+  color: var(--warn);
+}
 
-  .campus-side .layui-nav .layui-icon {
-    margin-right: 4px;
-  }
+/* ============================ 组件 ============================ */
 
-  .layui-layout-admin .layui-body {
-    position: static;
-    left: 0;
-    top: auto;
-    margin-top: 60px;
-    /* 移动端 main 是静态定位，补最小高度让白卡片同样撑满 */
-    min-height: calc(100vh - 150px);
-  }
-
-  /* 有侧栏横条时它已经顶开了 header，body 不用再顶一次 */
-  .layui-layout-admin .campus-side + .layui-body {
-    margin-top: 0;
-  }
-
-  /* header 右侧导航：layui 移动端把 nav-item 改成 block/100% 宽，
-     在 absolute 定位的右导航里会竖着叠出 header，改回横排 */
-  .layui-header .layui-layout-right {
-    display: flex;
-  }
-
-  .layui-header .layui-layout-right .layui-nav-item {
-    width: auto;
-    line-height: 60px;
-  }
-
-  .campus-logout {
-    padding: 0 10px;
-  }
-
-  /* 移动端没有固定侧栏，footer 通栏贴底 */
-  .campus-footer {
-    left: 0;
-  }
-
-  .campus-shop-chip span:last-child {
-    display: none;
-  }
-
-  .campus-page-title {
-    padding: 0 16px;
-    font-size: 15px;
-  }
-
-  .campus-page-panel {
-    margin: 8px;
-    padding: 12px 16px;
-  }
+/* --- 页头：动作按钮靠左，与工具栏同一条线 --- */
+.campus-page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
 }
 
 .campus-title {
-  margin: 0 0 15px;
-  font-size: 20px;
+  margin: 0 0 16px;
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--ink);
+}
+
+/* --- 按钮：绿色主色、圆角 10px、无边框阴影 --- */
+.layui-btn {
+  background-color: var(--primary);
+  border-radius: var(--radius-sm);
+  font-weight: 500;
+  box-shadow: 0 6px 14px -8px rgba(22, 163, 74, 0.8);
+  transition: background 0.18s var(--spring), box-shadow 0.18s;
+}
+
+.layui-btn:hover {
+  background-color: var(--primary-soft);
+  color: #fff;
+}
+
+/* 主按钮深绿渐变，和白色卡片拉开层次 */
+.layui-btn.layui-btn-normal,
+.campus-page-head > .layui-btn:not(.layui-btn-primary) {
+  background-image: linear-gradient(135deg, var(--primary-soft), var(--primary-deep));
+  background-color: var(--primary);
+  color: #fff;
+}
+
+.layui-btn-primary {
+  background-color: var(--card);
+  border: 1px solid var(--line);
+  color: var(--ink-2);
+  box-shadow: none;
+}
+
+.layui-btn-primary:hover {
+  background-color: var(--surface-2);
+  border-color: var(--tint-2);
+  color: var(--primary-deep);
+}
+
+[data-theme="dark"] .layui-btn-primary:hover {
+  color: var(--primary-soft);
+}
+
+.layui-btn-danger {
+  background-color: var(--danger);
+  box-shadow: none;
+}
+
+.layui-btn-danger:hover {
+  background-color: #dc2626;
+}
+
+.layui-btn-warm {
+  background-color: #d97706;
+  box-shadow: none;
+}
+
+.layui-btn-warm:hover {
+  background-color: var(--warn);
+}
+
+/* --- 徽章：圆角胶囊，浅底深字 --- */
+.layui-badge {
+  height: 22px;
+  padding: 0 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  line-height: 22px;
+  background-color: var(--danger);
+}
+
+.layui-bg-green {
+  background-color: var(--tint) !important;
+  color: var(--primary-deep) !important;
+}
+
+[data-theme="dark"] .layui-bg-green {
+  color: var(--primary-soft) !important;
+}
+
+.layui-bg-orange {
+  background-color: var(--warn-bg) !important;
+  color: var(--warn) !important;
+}
+
+.layui-bg-blue {
+  background-color: var(--info-bg) !important;
+  color: var(--info) !important;
+}
+
+.layui-badge-rim {
+  height: 22px;
+  padding: 0 9px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 12px;
+  line-height: 20px;
+  background: var(--surface);
+  color: var(--muted);
+}
+
+/* --- 表单控件：焦点绿、开关绿、下拉选中浅绿 --- */
+.layui-input,
+.layui-textarea,
+.layui-select {
+  background-color: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  color: var(--ink);
+}
+
+.layui-input:focus,
+.layui-textarea:focus {
+  border-color: var(--primary) !important;
+  box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.14);
+}
+
+.layui-input::placeholder,
+.layui-textarea::placeholder {
+  color: var(--muted-2);
+}
+
+.layui-form-label {
+  /* layui 默认 80px，"配送时长（分钟）"这类 8 个全角字的标签会被挤成两行；
+     124px + 13.5px 字号刚好放得下，再长的标签就在视图里改短 */
+  width: 124px;
+  padding: 9px 10px 9px 0;
+  font-size: 13.5px;
+  color: var(--ink-2);
+  font-weight: 500;
+}
+
+.layui-input-block {
+  margin-left: 154px;
+  min-height: 36px;
+}
+
+.layui-word-aux {
+  color: var(--muted);
+}
+
+.layui-form-onswitch {
+  border-color: var(--primary);
+  background-color: var(--primary);
+}
+
+.layui-form-select dl {
+  background: var(--card);
+  border-color: var(--line);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-lift);
+}
+
+.layui-form-select dl dd {
+  color: var(--ink-2);
+}
+
+.layui-form-select dl dd:hover {
+  background-color: var(--surface-2);
+}
+
+.layui-form-select dl dd.layui-this {
+  background-color: var(--side-active-bg);
+  color: var(--accent-text);
+}
+
+/* layui 隐藏原生 select 后留下的展示框，深色下要跟着换底 */
+.layui-form-select .layui-input {
+  background-color: var(--card);
+}
+
+.campus-field-error {
+  margin-top: 4px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--danger);
+}
+
+/* 表单卡片：更厚的圆角 + 内层留白 */
+.layui-card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  color: var(--ink);
+}
+
+.layui-card-header {
+  border-bottom: 1px solid var(--line);
   font-weight: 600;
-  line-height: 1.4;
+  color: var(--ink);
+}
+
+.campus-page-panel .layui-card-header,
+.campus-page-panel .layui-card-body {
+  padding-left: 0;
+  padding-right: 0;
 }
 
 /* --- flash --- */
@@ -438,10 +754,10 @@ a {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-bottom: 15px;
-  padding: 10px 15px;
-  border-radius: 4px;
-  font-size: 14px;
+  margin-bottom: 14px;
+  padding: 11px 14px;
+  border-radius: var(--radius-sm);
+  font-size: 13.5px;
 }
 
 .campus-flash .layui-icon {
@@ -449,29 +765,21 @@ a {
 }
 
 .campus-flash-notice {
-  background: #f0f9eb;
-  color: var(--ok);
+  background: var(--tint);
+  color: var(--primary-deep);
+}
+
+[data-theme="dark"] .campus-flash-notice {
+  color: var(--primary-soft);
 }
 
 .campus-flash-alert {
-  background: #fef0f0;
+  background: var(--danger-bg);
   color: var(--danger);
 }
 
-/* body 不再留左右 padding，flash 贴着卡片上方的灰缝排 */
 .campus-body > .campus-flash {
   margin: 12px 12px 0;
-}
-
-/* --- 登录页 --- */
-.campus-auth {
-  max-width: 420px;
-  margin: 48px auto 0;
-}
-
-.campus-auth .layui-card-header {
-  font-size: 16px;
-  font-weight: 600;
 }
 
 /* --- 账号信息 --- */
@@ -486,177 +794,29 @@ a {
   color: var(--muted);
 }
 
-/* --- 后台指标 --- */
+.campus-profile dd {
+  color: var(--ink);
+  font-weight: 500;
+}
+
 .campus-metric {
   font-size: 28px;
-  font-weight: 600;
+  font-weight: 700;
   line-height: 1.3;
-  color: var(--accent);
+  color: var(--primary);
 }
 
-/* --- 列表页头 ---
- * 页面大标题由内容区标题条承担，页头只剩动作按钮；
- * 设计图的工具条靠左排（输入框 + 查询 + 新增），不再右对齐。 */
-.campus-page-head {
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 10px;
-  margin-bottom: 15px;
-}
-
-/* button_to 生成的 form 默认是块级，放进表格单元格或按钮组里要改成行内 */
 .campus-inline-form {
   display: inline-block;
   margin: 0;
   vertical-align: middle;
 }
 
-/* --- 按钮配色：主色蓝、危险红、警告橙，圆角 4px --- */
-.layui-btn {
-  background-color: var(--accent);
-  border-radius: 4px;
-}
-
-.layui-btn:hover {
-  background-color: #66b1ff;
-}
-
-.layui-btn-primary {
-  background-color: #fff;
-  border: 1px solid #dcdfe6;
-  color: #606266;
-}
-
-.layui-btn-primary:hover {
-  background-color: var(--side-active-bg);
-  border-color: #c6e2ff;
-  color: var(--accent);
-}
-
-.layui-btn-danger {
-  background-color: var(--danger);
-}
-
-.layui-btn-danger:hover {
-  background-color: #f78989;
-}
-
-.layui-btn-warm {
-  background-color: var(--warn);
-}
-
-.layui-btn-warm:hover {
-  background-color: #ebb563;
-}
-
-/* --- 表格：设计图是线框表（只有横分隔线）+ 浅灰表头，
-     操作列是文字链接而不是小按钮 --- */
-.campus-page-panel .layui-table {
-  margin: 0;
-}
-
-.campus-page-panel .layui-table th,
-.campus-page-panel .layui-table td {
-  padding: 16px;
-  border-width: 0;
-  border-bottom: 1px solid var(--line);
-}
-
-.campus-page-panel .layui-table thead th {
-  padding: 12px 16px;
-  background: #f5f7fa;
-  border-bottom: 1px solid var(--line);
-  font-weight: 600;
-  color: var(--text);
-}
-
-.campus-page-panel .layui-table tbody tr:hover {
-  background: #f5f7fa;
-}
-
-/* xs 按钮在表格里退成文字链接：编辑蓝、删除红、停业橙 */
-.campus-page-panel .layui-table .layui-btn-xs {
-  padding: 0 6px;
-  border: 0;
-  background: none;
-  font-size: 14px;
-  color: var(--accent);
-}
-
-.campus-page-panel .layui-table .layui-btn-xs:hover {
-  background: none;
-  text-decoration: underline;
-}
-
-.campus-page-panel .layui-table .layui-btn-xs.layui-btn-primary {
-  border: 0;
-  background: none;
-  color: var(--accent);
-}
-
-.campus-page-panel .layui-table .layui-btn-xs.layui-btn-danger {
-  background: none;
-  color: var(--danger);
-}
-
-.campus-page-panel .layui-table .layui-btn-xs.layui-btn-warm {
-  background: none;
-  color: var(--warn);
-}
-
-/* --- 徽章配色跟主色板走 --- */
-.layui-badge {
-  background-color: var(--danger);
-}
-
-.layui-bg-green {
-  background-color: var(--ok) !important;
-}
-
-.layui-bg-orange {
-  background-color: var(--warn) !important;
-}
-
-.layui-bg-blue {
-  background-color: var(--accent) !important;
-}
-
-.layui-badge-rim {
-  border-color: #dcdfe6;
-  color: #606266;
-}
-
-/* --- 表单控件跟主色板走：焦点蓝、开关蓝、下拉选中浅蓝 --- */
-.layui-input:focus,
-.layui-textarea:focus {
-  border-color: var(--accent) !important;
-}
-
-.layui-form-onswitch {
-  border-color: var(--accent);
-  background-color: var(--accent);
-}
-
-.layui-form-select dl dd.layui-this {
-  background-color: var(--side-active-bg);
-  color: var(--accent);
-}
-
-/* --- 表单行内校验错误 --- */
-.campus-field-error {
-  margin-top: 4px;
-  font-size: 12px;
-  line-height: 1.5;
-  color: var(--danger);
-}
-
 .campus-empty {
   color: var(--muted);
 }
 
-/* --- footer：版权 + 备案号，固定在视口底部的一条灰底信息条；
-     有侧栏时让开 200px，只盖内容区 --- */
+/* --- footer --- */
 .campus-footer {
   position: fixed;
   right: 0;
@@ -680,10 +840,899 @@ a {
 }
 
 .campus-footer a:hover {
-  color: var(--accent);
+  color: var(--primary);
 }
 
-/* --- 菜品列表 --- */
+/* ============================ 概览页组件 ============================ */
+
+/* 顶部欢迎条：店名 + 一句经营提示 */
+.campus-hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.campus-hero-main h1 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.campus-hero-main p {
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.campus-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* KPI 卡片 */
+.campus-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--gap);
+  margin-bottom: var(--gap);
+}
+
+.campus-kpi {
+  position: relative;
+  padding: 16px 18px 15px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+  transition: transform 0.2s var(--spring), box-shadow 0.2s, border-color 0.2s;
+}
+
+/* 卡片右上角的色晕，区分四种指标 */
+.campus-kpi::after {
+  content: "";
+  position: absolute;
+  top: -40px;
+  right: -30px;
+  width: 110px;
+  height: 110px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(34, 197, 94, 0.18), transparent 68%);
+  pointer-events: none;
+}
+
+.campus-kpi.is-warn::after {
+  background: radial-gradient(circle, rgba(245, 158, 11, 0.22), transparent 68%);
+}
+
+.campus-kpi.is-danger::after {
+  background: radial-gradient(circle, rgba(239, 68, 68, 0.18), transparent 68%);
+}
+
+.campus-kpi.is-info::after {
+  background: radial-gradient(circle, rgba(6, 182, 212, 0.16), transparent 68%);
+}
+
+.campus-kpi-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.campus-kpi-ico {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--tint);
+  color: var(--primary-deep);
+}
+
+[data-theme="dark"] .campus-kpi-ico {
+  color: var(--primary-soft);
+}
+
+.campus-kpi.is-warn .campus-kpi-ico {
+  background: var(--warn-bg);
+  color: var(--warn);
+}
+
+.campus-kpi.is-danger .campus-kpi-ico {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+.campus-kpi.is-info .campus-kpi-ico {
+  background: var(--info-bg);
+  color: var(--info);
+}
+
+.campus-kpi-ico svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.campus-kpi-tag {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.campus-kpi-tag.is-warn {
+  background: var(--warn-bg);
+  color: var(--warn);
+}
+
+.campus-kpi-tag.is-danger {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+/* 指标数字：等宽数字，避免刷新时跳动 */
+.campus-kpi-num {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 30px;
+  font-weight: 750;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.campus-kpi-num small {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted-2);
+}
+
+.campus-kpi-label {
+  margin-top: 6px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+/* 可点击的 KPI（带跳转） */
+a.campus-kpi {
+  display: block;
+  color: inherit;
+}
+
+a.campus-kpi:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-lift);
+  border-color: var(--tint-2);
+  color: inherit;
+}
+
+/* 告警条：只有真的有问题时才渲染 */
+.campus-alert {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: var(--gap);
+  padding: 13px 16px;
+  background: var(--warn-bg);
+  border: 1px solid var(--warn-line);
+  border-radius: 14px;
+  color: var(--warn);
+}
+
+.campus-alert-ico {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: rgba(180, 83, 9, 0.12);
+  color: var(--warn);
+}
+
+[data-theme="dark"] .campus-alert-ico {
+  background: rgba(0, 0, 0, 0.22);
+}
+
+.campus-alert-ico svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.campus-alert-txt {
+  min-width: 0;
+  flex: 1;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+
+.campus-alert-txt b {
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.campus-alert-txt .campus-alert-num {
+  font-weight: 750;
+  color: var(--warn);
+  font-variant-numeric: tabular-nums;
+}
+
+.campus-alert .layui-btn {
+  flex: none;
+  height: 32px;
+  margin-left: auto;
+  line-height: 32px;
+  background: var(--card);
+  color: var(--warn);
+  border: 1px solid var(--warn-line);
+  box-shadow: none;
+}
+
+.campus-alert .layui-btn:hover {
+  background: #fff;
+  color: var(--warn);
+}
+
+/* 概览下半区：左主右辅 */
+.campus-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  gap: var(--gap);
+  align-items: start;
+}
+
+/* 列内多张面板纵向排列 */
+.campus-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+}
+
+/* 面板：概览里的每个分区 */
+.campus-panel {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+
+.campus-panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 15px 18px;
+  border-bottom: 1px solid var(--line);
+}
+
+.campus-panel-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.campus-panel-hint {
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.campus-panel-body {
+  padding: 16px 18px;
+}
+
+.campus-panel-body.is-flush {
+  padding: 0;
+}
+
+/* 快捷入口：2×2 的图标格子 */
+.campus-quick {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.campus-quick-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  transition: background 0.18s, border-color 0.18s, transform 0.18s var(--spring);
+}
+
+.campus-quick-item:hover {
+  background: var(--surface-2);
+  border-color: var(--tint-2);
+  color: var(--ink);
+  transform: translateY(-1px);
+}
+
+.campus-quick-ico {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: var(--tint);
+  color: var(--primary-deep);
+}
+
+[data-theme="dark"] .campus-quick-ico {
+  color: var(--primary-soft);
+}
+
+.campus-quick-ico svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.campus-quick-name {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.campus-quick-desc {
+  display: block;
+  margin-top: 1px;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+/* 库存预警列表 */
+.campus-stock-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.campus-stock-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 18px;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.campus-stock-row:last-child {
+  border-bottom: 0;
+}
+
+.campus-stock-main {
+  min-width: 0;
+  flex: 1;
+}
+
+.campus-stock-name {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.campus-stock-meta {
+  margin-top: 2px;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.campus-stock-num {
+  flex: none;
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--warn);
+}
+
+.campus-stock-num.is-out {
+  color: var(--danger);
+}
+
+/* 营业时段条 */
+.campus-hours {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.campus-hour-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  font-size: 13px;
+  color: var(--ink);
+}
+
+.campus-hour-row .layui-icon {
+  color: var(--primary);
+}
+
+/* 账号信息在概览里退成一组小行 */
+.campus-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.campus-fact {
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.campus-fact-label {
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.campus-fact-val {
+  margin-top: 4px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink);
+  word-break: break-all;
+}
+
+/* ============================ 菜品页组件 ============================ */
+
+/* 工具条：搜索 + 分类胶囊 + 排序 */
+.campus-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.campus-search {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--muted);
+  transition: border-color 0.18s, box-shadow 0.18s;
+}
+
+.campus-search:focus-within {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.14);
+}
+
+.campus-search svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.campus-search input {
+  width: 180px;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  color: var(--ink);
+  outline: none;
+}
+
+.campus-search input::placeholder {
+  color: var(--muted-2);
+}
+
+/* 分类筛选胶囊 */
+.campus-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.campus-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 13px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  font-size: 12.5px;
+  color: var(--ink-2);
+  cursor: pointer;
+  transition: background 0.16s, border-color 0.16s, color 0.16s;
+}
+
+.campus-chip:hover {
+  border-color: var(--tint-2);
+  background: var(--surface-2);
+}
+
+.campus-chip.is-on {
+  background: var(--tint);
+  border-color: var(--tint-2);
+  color: var(--primary-deep);
+  font-weight: 600;
+}
+
+[data-theme="dark"] .campus-chip.is-on {
+  color: var(--primary-soft);
+}
+
+.campus-chip b {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+.campus-chip.is-on b {
+  color: inherit;
+}
+
+/* 排序下拉：保持原生 select，避免被 layui 皮肤接管后 change 事件丢失 */
+.campus-sort {
+  height: 36px;
+  padding: 0 32px 0 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background-color: var(--surface);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237c9787' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 9px center;
+  background-size: 14px;
+  font: inherit;
+  font-size: 12.5px;
+  color: var(--ink-2);
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.campus-sort:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.14);
+  outline: none;
+}
+
+/* 工具条右侧的对齐占位 */
+.campus-toolbar-end {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+/* 列表页左上角的条数提示，替代原来是空的一条页头 */
+.campus-list-count {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.campus-list-count b {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+/* 摘要条：在售 / 售罄 / 紧张 数量 */
+.campus-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  margin-bottom: 16px;
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.campus-summary-item {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.campus-summary-item b {
+  font-size: 16px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.campus-summary-item.is-warn b {
+  color: var(--warn);
+}
+
+.campus-summary-item.is-danger b {
+  color: var(--danger);
+}
+
+.campus-summary-item.is-ok b {
+  color: var(--primary);
+}
+
+/* 摘要条右侧的「当前显示 N 个」，靠右收尾 */
+.campus-summary-end {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 菜品卡片网格 */
+.campus-dish-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(228px, 1fr));
+  gap: 16px;
+}
+
+.campus-dish-card {
+  display: flex;
+  flex-direction: column;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow: hidden;
+  transition: transform 0.2s var(--spring), box-shadow 0.2s, border-color 0.2s;
+}
+
+.campus-dish-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-lift);
+  border-color: var(--tint-2);
+}
+
+/* 图片区：定高，缺图时用浅底 + 首字兜底 */
+.campus-dish-thumb {
+  position: relative;
+  height: 128px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+
+.campus-dish-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.campus-dish-thumb-empty {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  font-size: 26px;
+  font-weight: 700;
+  color: var(--muted-2);
+}
+
+/* 图片上的状态角标 */
+.campus-dish-flag {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: 0 2px 6px rgba(16, 60, 38, 0.16);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+[data-theme="dark"] .campus-dish-flag {
+  background: rgba(10, 21, 18, 0.86);
+  color: var(--ink);
+}
+
+.campus-dish-flag.is-off {
+  color: var(--muted);
+}
+
+.campus-dish-flag.is-out {
+  color: var(--danger);
+}
+
+.campus-dish-flag.is-warn {
+  color: var(--warn);
+}
+
+.campus-dish-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  padding: 13px 14px 12px;
+}
+
+.campus-dish-name {
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.35;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.campus-dish-name:hover {
+  color: var(--primary);
+}
+
+.campus-dish-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.campus-dish-cat {
+  padding: 1px 7px;
+  border-radius: 6px;
+  background: var(--surface-2);
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.campus-dish-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: auto;
+}
+
+.campus-dish-price {
+  font-size: 16px;
+  font-weight: 750;
+  color: var(--primary-deep);
+  font-variant-numeric: tabular-nums;
+}
+
+[data-theme="dark"] .campus-dish-price {
+  color: var(--primary-soft);
+}
+
+.campus-dish-price small {
+  margin-left: 3px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.campus-dish-stock {
+  font-size: 11.5px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.campus-dish-stock.is-warn {
+  color: var(--warn);
+}
+
+.campus-dish-stock.is-out {
+  color: var(--danger);
+}
+
+/* 卡片底部操作：文字链接排一行，删除靠右 */
+.campus-dish-foot {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 9px 12px;
+  border-top: 1px solid var(--line-soft);
+  background: var(--surface);
+}
+
+.campus-dish-foot a,
+.campus-dish-foot button {
+  padding: 3px 7px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  font: inherit;
+  font-size: 12.5px;
+  color: var(--accent-text);
+  cursor: pointer;
+  transition: background 0.16s;
+}
+
+.campus-dish-foot a:hover,
+.campus-dish-foot button:hover {
+  background: var(--tint);
+  color: var(--primary-deep);
+}
+
+[data-theme="dark"] .campus-dish-foot a:hover,
+[data-theme="dark"] .campus-dish-foot button:hover {
+  color: var(--primary-soft);
+}
+
+.campus-dish-foot form {
+  display: inline-block;
+  margin: 0;
+}
+
+/* 删除按钮靠右：button_to 生成的 form 才是 flex 子项，间距和颜色都挂在 form 上 */
+.campus-dish-foot form.campus-dish-del {
+  margin-left: auto;
+}
+
+.campus-dish-foot .campus-dish-del button {
+  color: var(--danger);
+}
+
+.campus-dish-foot .campus-dish-del button:hover {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+/* 被筛选隐藏的卡片 */
+.campus-dish-card.is-hidden {
+  display: none;
+}
+
+/* 空筛选结果 */
+.campus-filter-empty {
+  display: none;
+  padding: 40px 0;
+  text-align: center;
+  color: var(--muted);
+  font-size: 13.5px;
+}
+
+.campus-filter-empty.is-on {
+  display: block;
+}
+
+/* --- 兼容旧类名：菜品表格（编辑页等处仍可能用到） --- */
 .campus-good-cell {
   display: flex;
   align-items: center;
@@ -694,20 +1743,362 @@ a {
   flex: none;
   width: 40px;
   height: 40px;
-  border-radius: 4px;
+  border-radius: 8px;
   object-fit: cover;
   background: var(--bg);
 }
 
-/* 没填图片链接时的占位框，保证整列菜品名对齐 */
 .campus-thumb-empty {
   border: 1px solid var(--line);
 }
 
-/* 编辑页的已有图片预览，比列表缩略图大一档 */
 .campus-thumb-preview {
   display: block;
   width: 80px;
   height: 80px;
   margin-bottom: 8px;
+  border-radius: 10px;
+}
+
+/* --- 登录页 --- */
+.campus-auth {
+  max-width: 400px;
+  margin: 64px auto 0;
+  padding: 0 16px;
+}
+
+/* 品牌块：绿色渐变方块 + 两行标题 */
+.campus-auth-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+  padding: 0 4px;
+}
+
+.campus-auth-mark {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: linear-gradient(140deg, var(--primary-soft), var(--primary-deep));
+  box-shadow: 0 10px 20px -8px rgba(22, 163, 74, 0.7);
+}
+
+.campus-auth-name {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.campus-auth-desc {
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.campus-auth .layui-card {
+  padding: 6px;
+}
+
+.campus-auth .layui-card-body {
+  padding: 18px 14px 16px;
+}
+
+/* 登录卡只有 400px 宽，标签不能跟着表单页用 124px，否则输入框太窄 */
+.campus-auth .layui-form-label {
+  width: 64px;
+  padding-right: 8px;
+}
+
+.campus-auth .layui-input-block {
+  margin-left: 84px;
+}
+
+.campus-auth-foot {
+  margin-top: 14px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.campus-auth .layui-btn-fluid {
+  margin-top: 4px;
+}
+
+/* --- 错误页 --- */
+.campus-forbidden {
+  padding: 40px 0;
+  text-align: center;
+}
+
+/* ============================ 响应式 ============================ */
+@media screen and (max-width: 1100px) {
+  .campus-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .campus-cols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media screen and (max-width: 767.98px) {
+  .layui-layout-admin .layui-header {
+    left: 0;
+  }
+
+  /* 侧栏脱离 fixed 变成文档流里的横条；header 是 fixed 不占流，用 margin 顶开 */
+  .layui-layout-admin .campus-side {
+    position: static;
+    width: 100%;
+    margin-top: 60px;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .campus-brand {
+    height: 40px;
+    padding: 0 14px;
+    font-size: 14px;
+  }
+
+  .campus-brand::before {
+    width: 20px;
+    height: 20px;
+    border-radius: 6px;
+  }
+
+  .layui-side-scroll,
+  .layui-layout-admin .campus-side .layui-nav-tree {
+    width: 100%;
+  }
+
+  /* 顶层导航项有两级菜单拍平后一共 8 个，390px 一行放不下：
+     导航条改成横向滚动，而不是把字挤掉或换行折出第二行 */
+  .layui-layout-admin .campus-side .layui-side-scroll {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .layui-layout-admin .campus-side .layui-nav-tree {
+    display: flex;
+    width: max-content;
+    min-width: 100%;
+  }
+
+  .layui-layout-admin .campus-side .layui-nav-item {
+    flex: none;
+    width: auto;
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  .layui-layout-admin .campus-side .layui-nav-tree .layui-nav-item a {
+    margin: 4px 2px;
+    padding: 0 6px;
+    height: 40px;
+    line-height: 40px;
+    font-size: 12px;
+  }
+
+  /* 二级分组在横条里拍平：藏掉父项，两个子项并排当普通标签 */
+  .layui-layout-admin .campus-side .campus-nav-group {
+    display: flex;
+    flex: none;
+  }
+
+  .layui-layout-admin .campus-side .campus-nav-group > a {
+    display: none;
+  }
+
+  .campus-side .layui-nav-tree .campus-nav-group .layui-nav-child {
+    display: flex;
+    width: 100%;
+  }
+
+  .campus-side .layui-nav-tree .campus-nav-group .layui-nav-child dd {
+    flex: 1;
+    text-align: center;
+  }
+
+  .campus-side .layui-nav-tree .campus-nav-group .layui-nav-child a {
+    padding: 0 6px;
+    font-size: 12px;
+  }
+
+  .campus-side .layui-nav .layui-icon {
+    margin-right: 4px;
+  }
+
+  .layui-layout-admin .layui-body {
+    position: static;
+    left: 0;
+    top: auto;
+    margin-top: 60px;
+    min-height: calc(100vh - 150px);
+  }
+
+  .layui-layout-admin .campus-side + .layui-body {
+    margin-top: 0;
+  }
+
+  /* header 右侧导航改回横排 */
+  .layui-header .layui-layout-right {
+    display: flex;
+  }
+
+  .layui-header .layui-layout-right .layui-nav-item {
+    width: auto;
+    line-height: 60px;
+    padding: 0 4px;
+  }
+
+  .campus-logout {
+    padding: 0 8px;
+  }
+
+  .campus-footer {
+    left: 0;
+  }
+
+  .campus-shop-chip span:last-child {
+    display: none;
+  }
+
+  .campus-page-title {
+    padding: 0 12px;
+    font-size: 15px;
+  }
+
+  .campus-page-panel {
+    margin: 8px;
+    padding: 14px 12px;
+    border-radius: 14px;
+  }
+
+  .campus-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .campus-kpi {
+    padding: 12px 13px;
+    border-radius: 13px;
+  }
+
+  .campus-kpi-num {
+    font-size: 23px;
+  }
+
+  .campus-kpi-top {
+    margin-bottom: 9px;
+  }
+
+  .campus-kpi-ico {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+  }
+
+  .campus-hero-main h1 {
+    font-size: 18px;
+  }
+
+  .campus-alert {
+    gap: 9px;
+    padding: 11px 12px;
+  }
+
+  .campus-alert .layui-btn {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .campus-quick,
+  .campus-facts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .campus-dish-grid {
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 10px;
+  }
+
+  .campus-dish-thumb {
+    height: 104px;
+  }
+
+  .campus-dish-foot {
+    flex-wrap: wrap;
+    gap: 2px;
+    padding: 8px 9px;
+  }
+
+  /* 两列卡片只有 ~170px 宽，四个操作要收小字号才排得下一行 */
+  .campus-dish-foot a,
+  .campus-dish-foot button {
+    padding: 3px 4px;
+    font-size: 11.5px;
+  }
+
+  .campus-dish-foot form.campus-dish-del {
+    margin-left: auto;
+  }
+
+  .campus-search {
+    flex: 1;
+  }
+
+  .campus-search input {
+    width: 100%;
+  }
+
+  .campus-chips {
+    width: 100%;
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    padding-bottom: 2px;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .campus-chip {
+    flex: none;
+  }
+
+  .campus-summary {
+    gap: 12px;
+    padding: 10px 12px;
+  }
+
+  /* 表格在窄屏横向滚动，不挤压列宽 */
+  .campus-page-panel .layui-table {
+    display: block;
+    overflow-x: auto;
+    white-space: nowrap;
+  }
+
+  /* 窄屏表单改成上下结构，标签不再占左侧固定宽度 */
+  .layui-form-label {
+    float: none;
+    width: auto;
+    padding: 0 0 6px;
+    text-align: left;
+    line-height: 1.4;
+  }
+
+  .layui-input-block {
+    margin-left: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

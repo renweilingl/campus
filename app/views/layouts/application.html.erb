@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html>
+<html data-theme="light">
   <head>
     <meta charset="utf-8">
     <title><%= content_for(:title) || "Campus" %></title>
@@ -7,8 +7,21 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="application-name" content="Campus">
     <meta name="mobile-web-app-capable" content="yes">
+    <meta name="color-scheme" content="light dark">
     <%= csrf_meta_tags %>
     <%= csp_meta_tag %>
+
+    <%# 主题要在首屏绘制前定下来，否则深色用户会看到一闪的白底。
+        放在样式表之前同步执行，读 localStorage，首次访问跟随系统偏好。 %>
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem("campus-theme");
+          var theme = saved || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+          document.documentElement.setAttribute("data-theme", theme);
+        } catch (e) { /* 隐私模式下 localStorage 会抛错，保持默认浅色 */ }
+      })();
+    </script>
 
     <%= yield :head %>
 
@@ -31,10 +44,17 @@
       <%# 白顶栏：左边栏目名（2026-11-25 用户要求从内容区标题条移回顶栏），
           右边营业状态胶囊、门店胶囊和退出 %>
       <header class="layui-header">
-        <% if logged_in? %>
-          <div class="campus-page-title"><%= current_section_title %></div>
-        <% end %>
+        <%# 登录页没有侧栏，顶栏左侧没有栏目名会只剩右侧一个切换按钮，所以未登录时补上门店名 %>
+        <div class="campus-page-title"><%= logged_in? ? current_section_title : "Campus 商家中心" %></div>
         <ul class="layui-nav layui-layout-right">
+          <li class="layui-nav-item">
+            <%# 主题切换：日间显示月亮（点了进夜间），夜间显示太阳 %>
+            <button type="button" class="campus-theme-toggle" id="campusThemeToggle"
+                    aria-label="切换深色模式" title="切换深色模式">
+              <svg class="ico-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 019.5 4 7 7 0 1020 14.5z"/></svg>
+              <svg class="ico-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19"/></svg>
+            </button>
+          </li>
           <% if logged_in? %>
             <% if current_user.shop %>
               <li class="layui-nav-item">

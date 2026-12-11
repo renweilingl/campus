@@ -1,11 +1,14 @@
 <% content_for(:title, "菜品分类") %>
 
-<%# 没有门店的账号 policy 会拒绝创建，按钮跟着收起来；空页头只剩 margin，所以整块不渲染 %>
-<% if policy(Category.new).create? %>
-  <div class="campus-page-head">
-    <%= link_to "新增分类", new_category_path, class: "layui-btn" %>
-  </div>
-<% end %>
+<div class="campus-toolbar">
+  <span class="campus-list-count">共 <b><%= @categories.size %></b> 个分类，按推荐权重排序</span>
+  <%# 没有门店的账号 policy 会拒绝创建，按钮跟着收起来 %>
+  <% if policy(Category.new).create? %>
+    <div class="campus-toolbar-end">
+      <%= link_to "新增分类", new_category_path, class: "layui-btn layui-btn-sm" %>
+    </div>
+  <% end %>
+</div>
 
 <% if @categories.any? %>
   <table class="layui-table">
@@ -50,8 +53,8 @@
     </tbody>
   </table>
 <% else %>
-  <div class="layui-card">
-    <div class="layui-card-body campus-empty">
+  <div class="campus-panel">
+    <div class="campus-panel-body campus-empty">
       <%# 没有门店的用户点进新增页就是 403，所以空状态不能再给链接 %>
       <% if policy(Category.new).create? %>
         还没有菜品分类，<%= link_to "新增第一个分类", new_category_path %>。

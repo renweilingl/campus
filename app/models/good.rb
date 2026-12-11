@@ -17,6 +17,10 @@ class Good < ApplicationRecord
   # 口味分组同样从属于菜品，删菜品要连带删，否则外键挡住删除
   has_many :flavor_groups, -> { order(recommend: :desc, id: :asc) }, dependent: :destroy
 
+  # 库存不高于这个数算「告急」：概览的待补货列表、菜品页的警示角标共用同一口径，
+  # 免得两个页面各写一个数字，改一处漏一处
+  LOW_STOCK_THRESHOLD = 10
+
   # 金额字段以“分”存储；表单与列表统一走 *_in_yuan 读写，避免各处手写 / 100.0
   MONEY_ATTRIBUTES = %i[price].freeze
 

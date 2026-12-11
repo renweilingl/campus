@@ -1,80 +1,146 @@
 <% content_for(:title, "菜品列表") %>
 
-<%# 没有门店的账号 policy 会拒绝创建，按钮跟着收起来；空页头只剩 margin，所以整块不渲染 %>
-<% if policy(Good.new).create? %>
-  <div class="campus-page-head">
-    <%= link_to "新增菜品", new_good_path, class: "layui-btn" %>
-  </div>
-<% end %>
-
 <% if @goods.any? %>
-  <table class="layui-table">
-    <thead>
-      <tr>
-        <th>菜品</th>
-        <th>分类</th>
-        <th>单价</th>
-        <th>库存</th>
-        <th>推荐指数</th>
-        <th>销售状态</th>
-        <th>是否必点</th>
-        <th>操作</th>
-      </tr>
-    </thead>
-    <tbody>
-      <% @goods.each do |good| %>
-        <tr>
-          <td>
-            <div class="campus-good-cell">
-              <% if good.image_url.present? %>
-                <%= image_tag good.image_display_url, class: "campus-thumb", alt: good.name, loading: "lazy" %>
-              <% else %>
-                <span class="campus-thumb campus-thumb-empty"></span>
-              <% end %>
-              <%= link_to good.name, edit_good_path(good) %>
-            </div>
-          </td>
-          <td><%= good.category.name %></td>
-          <td><%= good.price_in_yuan %> 元 / <%= good.unit %></td>
-          <td><%= good.stock %></td>
-          <td><%= good.recommend %></td>
-          <td>
-            <%# 这一列只展示真实状态，改状态走编辑页，避免把动作文案当成状态读反 %>
-            <% if good.on_sale %>
-              <span class="layui-badge layui-bg-green">在售</span>
-            <% else %>
-              <span class="layui-badge-rim">停售</span>
-            <% end %>
-          </td>
-          <td>
+  <%# 分类筛选用「菜品实际所属的分类」生成，不查分类表：
+      这样不会出现点进去必然为空的无菜品分类 %>
+
+  <% on_sale_count = @goods.count(&:on_sale) %>
+  <% off_sale_count = @goods.size - on_sale_count %>
+  <% low_stock_count = @goods.count { |g| g.on_sale && g.stock.positive? && g.stock <= Good::LOW_STOCK_THRESHOLD } %>
+  <% sold_out_count = @goods.count { |g| g.stock.zero? } %>
+  <% category_counts = @goods.group_by { |g| g.category&.name || "未分类" } %>
+
+  <div class="campus-toolbar">
+    <label class="campus-search">
+      <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <input type="search" id="dishSearch" placeholder="搜索菜品名称" autocomplete="off">
+    </label>
+
+    <div class="campus-chips">
+      <button type="button" class="campus-chip is-on" data-dish-cat="all" aria-pressed="true">
+        全部 <b><%= @goods.size %></b>
+      </button>
+      <% category_counts.sort_by { |name, items| [-items.size, name] }.each do |name, items| %>
+        <button type="button" class="campus-chip" data-dish-cat="<%= name %>" aria-pressed="false">
+          <%= name %> <b><%= items.size %></b>
+        </button>
+      <% end %>
+    </div>
+
+    <div class="campus-toolbar-end">
+      <label for="dishSort" class="layui-hide">排序方式</label>
+      <select id="dishSort" class="campus-sort">
+        <option value="recommend">推荐指数优先</option>
+        <option value="price-asc">价格从低到高</option>
+        <option value="price-desc">价格从高到低</option>
+        <option value="stock-asc">库存从少到多</option>
+        <option value="stock-desc">库存从多到少</option>
+      </select>
+
+      <% if policy(Good.new).create? %>
+        <%= link_to "新增菜品", new_good_path, class: "layui-btn layui-btn-sm" %>
+      <% end %>
+    </div>
+  </div>
+
+  <div class="campus-summary">
+    <div class="campus-summary-item is-ok"><b><%= on_sale_count %></b>在售</div>
+    <div class="campus-summary-item"><b><%= off_sale_count %></b>已下架</div>
+    <div class="campus-summary-item is-warn"><b><%= low_stock_count %></b>库存紧张</div>
+    <div class="campus-summary-item is-danger"><b><%= sold_out_count %></b>已售罄</div>
+    <div class="campus-summary-item campus-summary-end">当前显示 <b id="dishCount"><%= @goods.size %></b> / <%= @goods.size %> 个</div>
+  </div>
+
+  <div class="campus-dish-grid" id="dishGrid">
+    <% @goods.each do |good| %>
+      <% category_name = good.category&.name || "未分类" %>
+      <% thumb_url = good.image_url.present? ? good.image_display_url : nil %>
+      <% sold_out = good.stock.zero? %>
+      <% low_stock = good.on_sale && good.stock.positive? && good.stock <= Good::LOW_STOCK_THRESHOLD %>
+
+      <article class="campus-dish-card"
+               data-dish-card
+               data-cat="<%= category_name %>"
+               data-name="<%= good.name.to_s.downcase %>"
+               data-price="<%= good.price %>"
+               data-stock="<%= good.stock %>"
+               data-recommend="<%= good.recommend %>">
+
+        <div class="campus-dish-thumb">
+          <% if thumb_url.present? %>
+            <%= image_tag thumb_url, alt: good.name, loading: "lazy" %>
+          <% else %>
+            <%# 没传图时用菜名首字当占位，比一块灰底更容易辨认 %>
+            <span class="campus-dish-thumb-empty"><%= good.name.to_s[0] %></span>
+          <% end %>
+
+          <%# 角标只展示真实状态，改状态走编辑页 %>
+          <% if sold_out %>
+            <span class="campus-dish-flag is-out">已售罄</span>
+          <% elsif !good.on_sale %>
+            <span class="campus-dish-flag is-off">已下架</span>
+          <% elsif low_stock %>
+            <span class="campus-dish-flag is-warn">库存紧张</span>
+          <% end %>
+        </div>
+
+        <div class="campus-dish-body">
+          <div class="campus-dish-meta">
+            <span class="campus-dish-cat"><%= category_name %></span>
             <% if good.must_order %>
               <span class="layui-badge layui-bg-orange">必点</span>
-            <% else %>
-              <span class="layui-badge-rim">非必点</span>
             <% end %>
-          </td>
-          <td>
-            <%= link_to "规格", good_specs_path(good), class: "layui-btn layui-btn-xs layui-btn-primary" %>
-            <%= link_to "口味", good_flavor_groups_path(good), class: "layui-btn layui-btn-xs layui-btn-primary" %>
-            <%= link_to "编辑", edit_good_path(good), class: "layui-btn layui-btn-xs layui-btn-primary" %>
-            <%= button_to "删除", good_path(good), method: :delete,
-                  class: "layui-btn layui-btn-xs layui-btn-danger",
-                  form_class: "campus-inline-form",
-                  onclick: "return confirm('确认删除该菜品？')" %>
-          </td>
-        </tr>
-      <% end %>
-    </tbody>
-  </table>
+            <% if good.recommend.positive? %>
+              <span class="campus-dish-cat">推荐 <%= good.recommend %></span>
+            <% end %>
+          </div>
+
+          <%= link_to good.name, edit_good_path(good), class: "campus-dish-name", title: good.name %>
+
+          <div class="campus-dish-row">
+            <span class="campus-dish-price"><%= good.price_in_yuan %><small>元 / <%= good.unit %></small></span>
+            <% if sold_out %>
+              <span class="campus-dish-stock is-out">无库存</span>
+            <% elsif low_stock %>
+              <span class="campus-dish-stock is-warn">剩 <%= good.stock %></span>
+            <% else %>
+              <span class="campus-dish-stock">库存 <%= good.stock %></span>
+            <% end %>
+          </div>
+        </div>
+
+        <div class="campus-dish-foot">
+          <%= link_to "规格", good_specs_path(good) %>
+          <%= link_to "口味", good_flavor_groups_path(good) %>
+          <%= link_to "编辑", edit_good_path(good) %>
+          <%= button_to "删除", good_path(good), method: :delete,
+                form_class: "campus-dish-del",
+                onclick: "return confirm('确认删除该菜品？')" %>
+        </div>
+      </article>
+    <% end %>
+  </div>
+
+  <div class="campus-filter-empty" id="dishEmpty">
+    没有符合筛选条件的菜品，换个关键词或分类试试。
+  </div>
 <% else %>
-  <div class="layui-card">
-    <div class="layui-card-body campus-empty">
-      <%# 没有门店的用户点进新增页会被引去分类页，所以空状态不能再给新增链接 %>
-      <% if policy(Good.new).create? %>
-        还没有菜品，<%= link_to "新增第一个菜品", new_good_path %>。
-      <% else %>
-        还没有门店，请联系管理员开通后再管理菜品。
-      <% end %>
+  <div class="campus-page-head">
+    <% if policy(Good.new).create? %>
+      <%= link_to "新增菜品", new_good_path, class: "layui-btn" %>
+    <% end %>
+  </div>
+
+  <div class="campus-panel">
+    <div class="campus-panel-body">
+      <div class="campus-empty">
+        <%# 没有门店的用户点进新增页会被引去分类页，所以空状态不能再给新增链接 %>
+        <% if policy(Good.new).create? %>
+          还没有菜品，<%= link_to "新增第一个菜品", new_good_path %>。
+        <% else %>
+          还没有门店，请联系管理员开通后再管理菜品。
+        <% end %>
+      </div>
     </div>
   </div>
 <% end %>
