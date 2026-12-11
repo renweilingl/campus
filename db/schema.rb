@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_11_010100) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_11_020700) do
   create_table "business_hours", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
     t.time "start_time", null: false
     t.time "end_time", null: false
@@ -104,6 +104,120 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_11_010100) do
     t.index ["user_id"], name: "index_goods_on_user_id"
   end
 
+  create_table "order_item_flavors", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
+    t.bigint "order_item_id", null: false
+    t.bigint "flavor_group_id"
+    t.bigint "flavor_id"
+    t.string "group_name", null: false
+    t.string "flavor_name", null: false
+    t.integer "price", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["flavor_group_id", "flavor_id"], name: "index_order_item_flavors_on_flavor_group_id_and_flavor_id"
+    t.index ["order_item_id"], name: "index_order_item_flavors_on_order_item_id"
+  end
+
+  create_table "order_items", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
+    t.bigint "order_id", null: false
+    t.bigint "good_id", null: false
+    t.bigint "good_spec_id"
+    t.string "good_name", null: false
+    t.string "good_image_url"
+    t.string "unit", null: false
+    t.string "spec_name"
+    t.integer "base_price", default: 0, null: false
+    t.integer "flavors_amount", default: 0, null: false
+    t.integer "unit_price", default: 0, null: false
+    t.integer "quantity", default: 1, null: false
+    t.integer "item_amount", default: 0, null: false
+    t.string "flavor_summary"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["good_id"], name: "index_order_items_on_good_id"
+    t.index ["order_id"], name: "index_order_items_on_order_id"
+  end
+
+  create_table "orders", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
+    t.bigint "shop_id", null: false
+    t.bigint "customer_id", null: false
+    t.string "order_no", null: false
+    t.integer "pickup_no"
+    t.string "status", default: "pending_payment", null: false
+    t.string "pickup_type", default: "pickup", null: false
+    t.integer "goods_amount", default: 0, null: false
+    t.integer "packaging_fee", default: 0, null: false
+    t.integer "delivery_fee", default: 0, null: false
+    t.integer "discount_amount", default: 0, null: false
+    t.integer "total_amount", default: 0, null: false
+    t.string "contact_name"
+    t.string "contact_phone"
+    t.string "address"
+    t.string "remark", limit: 200
+    t.datetime "expire_at"
+    t.datetime "paid_at"
+    t.datetime "accepted_at"
+    t.datetime "ready_at"
+    t.datetime "completed_at"
+    t.datetime "cancelled_at"
+    t.datetime "closed_at"
+    t.datetime "stock_released_at"
+    t.string "cancel_reason"
+    t.string "cancel_by"
+    t.string "transaction_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["customer_id", "created_at"], name: "index_orders_on_customer_id_and_created_at"
+    t.index ["order_no"], name: "index_orders_on_order_no", unique: true
+    t.index ["shop_id", "created_at"], name: "index_orders_on_shop_id_and_created_at"
+    t.index ["shop_id", "pickup_no", "created_at"], name: "index_orders_on_shop_id_and_pickup_no_and_created_at"
+    t.index ["shop_id", "status", "created_at"], name: "index_orders_on_shop_id_and_status_and_created_at"
+    t.index ["transaction_id"], name: "index_orders_on_transaction_id", unique: true
+  end
+
+  create_table "payment_anomalies", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
+    t.bigint "order_id", null: false
+    t.integer "expected", default: 0, null: false
+    t.integer "actual", default: 0, null: false
+    t.json "payload"
+    t.boolean "resolved", default: false, null: false
+    t.string "note"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["order_id"], name: "index_payment_anomalies_on_order_id"
+    t.index ["resolved", "created_at"], name: "index_payment_anomalies_on_resolved_and_created_at"
+  end
+
+  create_table "payments", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
+    t.bigint "order_id", null: false
+    t.string "out_trade_no", null: false
+    t.string "transaction_id"
+    t.string "prepay_id"
+    t.integer "amount", default: 0, null: false
+    t.string "status", default: "pending", null: false
+    t.json "notify_payload"
+    t.datetime "paid_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["order_id"], name: "index_payments_on_order_id"
+    t.index ["out_trade_no"], name: "index_payments_on_out_trade_no", unique: true
+    t.index ["transaction_id"], name: "index_payments_on_transaction_id", unique: true
+  end
+
+  create_table "print_jobs", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
+    t.bigint "order_id", null: false
+    t.bigint "printer_id", null: false
+    t.string "status", default: "pending", null: false
+    t.integer "attempts", default: 0, null: false
+    t.string "last_error"
+    t.json "response"
+    t.datetime "printed_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["order_id"], name: "index_print_jobs_on_order_id"
+    t.index ["printer_id"], name: "fk_rails_b88c019cb3"
+    t.index ["status", "created_at"], name: "index_print_jobs_on_status_and_created_at"
+  end
+
   create_table "printers", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
     t.string "brand", null: false
     t.string "name", null: false
@@ -113,9 +227,37 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_11_010100) do
     t.bigint "user_id", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.json "extra_config"
     t.index ["code"], name: "index_printers_on_code", unique: true
     t.index ["user_id", "name"], name: "index_printers_on_user_id_and_name", unique: true
     t.index ["user_id"], name: "index_printers_on_user_id"
+  end
+
+  create_table "refunds", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
+    t.bigint "order_id", null: false
+    t.bigint "payment_id", null: false
+    t.string "out_refund_no", null: false
+    t.string "refund_id"
+    t.integer "amount", default: 0, null: false
+    t.string "reason"
+    t.string "status", default: "pending", null: false
+    t.json "notify_payload"
+    t.datetime "succeeded_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["order_id"], name: "index_refunds_on_order_id"
+    t.index ["out_refund_no"], name: "index_refunds_on_out_refund_no", unique: true
+    t.index ["payment_id"], name: "fk_rails_25267b0e17"
+    t.index ["refund_id"], name: "index_refunds_on_refund_id", unique: true
+  end
+
+  create_table "shop_daily_sequences", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
+    t.bigint "shop_id", null: false
+    t.date "biz_date", null: false
+    t.integer "last_no", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["shop_id", "biz_date"], name: "index_shop_daily_sequences_on_shop_id_and_biz_date", unique: true
   end
 
   create_table "shops", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
@@ -307,7 +449,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_11_010100) do
   add_foreign_key "goods", "categories"
   add_foreign_key "goods", "shops"
   add_foreign_key "goods", "users"
+  add_foreign_key "order_item_flavors", "order_items"
+  add_foreign_key "order_items", "goods"
+  add_foreign_key "order_items", "orders"
+  add_foreign_key "orders", "customers"
+  add_foreign_key "orders", "shops"
+  add_foreign_key "payment_anomalies", "orders"
+  add_foreign_key "payments", "orders"
+  add_foreign_key "print_jobs", "orders"
+  add_foreign_key "print_jobs", "printers"
   add_foreign_key "printers", "users"
+  add_foreign_key "refunds", "orders"
+  add_foreign_key "refunds", "payments"
+  add_foreign_key "shop_daily_sequences", "shops"
   add_foreign_key "shops", "users"
   add_foreign_key "solid_queue_batch_executions", "solid_queue_batches", column: "batch_id", on_delete: :cascade
   add_foreign_key "solid_queue_batch_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade

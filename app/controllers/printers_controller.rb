@@ -40,7 +40,11 @@ class PrintersController < ApplicationController
   def destroy
     authorize @printer
     @printer.destroy
-    redirect_to printers_path, notice: "打印机已删除"
+    if @printer.destroyed?
+      redirect_to printers_path, notice: "打印机已删除"
+    else
+      redirect_to printers_path, alert: "「#{@printer.name}」有打印记录，不能删除；可以改为停用"
+    end
   end
 
   private

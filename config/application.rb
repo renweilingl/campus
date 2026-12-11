@@ -2,6 +2,10 @@ require_relative "boot"
 
 require "rails/all"
 
+# 微信支付回调要拿原始 body 验签，必须在 Grape 解析之前截住，所以显式 require：
+# 不能指望 Zeitwerk 在 middleware 配置（boot 阶段）时去 autoload。
+require_relative "../lib/raw_body_capture"
+
 # Require the gems listed in Gemfile, including any gems
 # you've limited to :test, :development, or :production.
 Bundler.require(*Rails.groups)
@@ -20,6 +24,9 @@ module Campus
     # 库里统一存 UTC，读出来按 +08:00 展示，避免"现在是否营业"差 8 小时。
     config.time_zone = "Asia/Shanghai"
     config.active_record.default_timezone = :utc
+
+    # 放在最前面：Grape 之前的任何解析都还没读过 body
+    config.middleware.insert_before 0, RawBodyCapture
 
     # Configuration for the application, engines, and railties goes here.
     #

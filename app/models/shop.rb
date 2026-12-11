@@ -8,6 +8,10 @@ class Shop < ApplicationRecord
   has_many :goods, dependent: :destroy
   # 营业时间段从属于门店，删门店要连带删，否则外键挡住删除
   has_many :business_hours, dependent: :destroy
+  # 订单是财务凭证：有订单的门店不能删，只能改 status 停业
+  has_many :orders, dependent: :restrict_with_error
+  # 取餐号发号器只是计数器，门店没了就没有意义，随门店删除
+  has_many :shop_daily_sequences, dependent: :destroy
   validates :user, presence: { message: "必须存在" }
   # 一个账号只能开一家门店；DB 层 shops.user_id 也是唯一索引，见
   # 20261119062340_add_unique_index_to_shops_user_id，这里负责给出中文文案

@@ -5,6 +5,9 @@ class Printer < ApplicationRecord
   belongs_to :user, optional: true
   validates :user, presence: { message: "必须存在" }
 
+  # 有打印记录的设备不能删：排查「这单为什么没出票」全靠这些记录。停用用 enabled=false
+  has_many :print_jobs, dependent: :restrict_with_error
+
   # 品牌枚举键 -> 中文名牌面；表单下拉和列表展示都走它
   BRAND_LABELS = { "feie" => "飞蛾", "zhongwu" => "中午" }.freeze
 

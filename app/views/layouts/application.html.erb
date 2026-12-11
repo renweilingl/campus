@@ -86,6 +86,18 @@
               <li class="layui-nav-item<%= " layui-this" if current_page?(root_path) %>">
                 <%= link_to root_path do %><i class="layui-icon layui-icon-console"></i>控制台<% end %>
               </li>
+              <%# 订单只属于有门店的账号；角标是待接单数，店员扫一眼就知道有没有新单 %>
+              <% if current_user.shop %>
+                <% pending_orders = shop_pending_order_count %>
+                <li class="layui-nav-item<%= " layui-this" if controller_name == "orders" %>">
+                  <%= link_to orders_path do %>
+                    <i class="layui-icon layui-icon-form"></i>订单管理
+                    <% if pending_orders.positive? %>
+                      <span class="campus-nav-badge" title="待接单"><%= pending_orders %></span>
+                    <% end %>
+                  <% end %>
+                </li>
+              <% end %>
               <%# /shops 已收为管理员专属管理台，非管理员不给入口 %>
               <% if current_user.admin? %>
                 <li class="layui-nav-item<%= " layui-this" if controller_name == "shops" %>">

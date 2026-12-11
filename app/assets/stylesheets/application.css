@@ -1833,6 +1833,524 @@ a.campus-kpi:hover {
 }
 
 /* ============================ 响应式 ============================ */
+/* ============================ 订单工作台 ============================ */
+/* 侧栏订单入口的待接单角标 */
+.campus-nav-badge {
+  display: inline-block;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  margin-left: 6px;
+  border-radius: 9px;
+  background: var(--danger);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+  vertical-align: 1px;
+}
+
+[data-theme="dark"] .campus-nav-badge {
+  color: #1a0b0b;
+}
+
+/* 今日经营四个数：左侧色条表达"要不要现在处理"，其余保持中性 */
+.campus-order-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--gap);
+  margin-bottom: var(--gap);
+}
+
+.campus-order-stat {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 16px;
+  overflow: hidden;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+}
+
+.campus-order-stat::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 3px;
+  background: var(--line);
+}
+
+.campus-order-stat.is-warn::after {
+  background: var(--warn);
+}
+
+.campus-order-stat.is-danger::after {
+  background: var(--danger);
+}
+
+.campus-order-stat-label {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.campus-order-stat-num {
+  color: var(--ink);
+  font-size: 22px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.campus-order-stat-num small {
+  margin-left: 2px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+/* 工作台告警条：复用 .campus-alert，只把配色换成危险色 */
+.campus-alert.is-danger {
+  background: var(--danger-bg);
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.campus-alert.is-danger .campus-alert-ico {
+  background: rgba(185, 28, 28, 0.12);
+  color: var(--danger);
+}
+
+.campus-alert.is-danger .campus-alert-txt,
+.campus-alert.is-danger .campus-alert-txt b {
+  color: var(--danger);
+}
+
+/* 自动刷新开关：不用 layui 的 switch，这里只是个小偏好 */
+.campus-autorefresh {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink-2);
+  font-size: 12px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.campus-autorefresh input {
+  width: 14px;
+  height: 14px;
+  accent-color: var(--primary);
+}
+
+/* 订单卡片：左边取餐号是店员第一眼要找的东西，所以给它独立一列 */
+.campus-order-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.campus-order-card {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr) auto;
+  gap: 14px;
+  padding: 14px 16px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+  transition: border-color 0.2s var(--spring), box-shadow 0.2s var(--spring);
+}
+
+.campus-order-card:hover {
+  border-color: var(--tint-2);
+  box-shadow: var(--shadow-lift);
+}
+
+.campus-order-card.is-late {
+  border-color: var(--danger);
+  background: linear-gradient(90deg, var(--danger-bg), var(--card) 42%);
+}
+
+.campus-order-pick {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding-right: 12px;
+  border-right: 1px dashed var(--line);
+}
+
+.campus-order-pick-no {
+  color: var(--primary-deep);
+  font-size: 24px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.5px;
+  line-height: 1.1;
+}
+
+[data-theme="dark"] .campus-order-pick-no {
+  color: var(--primary-soft);
+}
+
+.campus-order-pick-label {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.campus-order-main {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.campus-order-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.campus-order-type {
+  padding: 1px 7px;
+  border-radius: 6px;
+  background: var(--surface-2);
+  color: var(--ink-2);
+  font-weight: 600;
+}
+
+.campus-order-time {
+  font-variant-numeric: tabular-nums;
+}
+
+.campus-order-items {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--ink);
+  font-size: 13.5px;
+  line-height: 1.5;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.campus-order-remark {
+  margin-top: 2px;
+  padding: 5px 9px;
+  border-radius: 8px;
+  background: var(--warn-bg);
+  color: var(--warn);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.campus-order-address {
+  color: var(--ink-2);
+  font-size: 12px;
+}
+
+.campus-order-wait {
+  padding: 1px 7px;
+  border-radius: 6px;
+  background: var(--surface-2);
+  color: var(--ink-2);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.campus-order-wait.is-late {
+  background: var(--danger-bg);
+  color: var(--danger);
+  font-weight: 700;
+  animation: campus-order-pulse 1.8s ease-in-out infinite;
+}
+
+@keyframes campus-order-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
+}
+
+.campus-order-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 176px;
+}
+
+.campus-order-amount {
+  color: var(--ink);
+  font-size: 17px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+
+.campus-order-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.campus-order-actions form,
+.campus-order-head-actions form {
+  margin: 0;
+}
+
+.campus-order-actions .layui-btn,
+.campus-order-head-actions .layui-btn {
+  margin: 0;
+}
+
+/* 分页：will_paginate 的默认文案是英文，这里自己给两个按钮 */
+.campus-pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 16px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.campus-pager-btn {
+  padding: 5px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--ink-2);
+}
+
+.campus-pager-btn:hover {
+  border-color: var(--tint-2);
+  color: var(--primary);
+}
+
+.campus-pager-btn.is-disabled {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.campus-pager-info {
+  font-variant-numeric: tabular-nums;
+}
+
+/* 详情页头部 */
+.campus-order-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: var(--gap);
+}
+
+.campus-order-head-main {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.campus-order-head-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.campus-order-head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.campus-back {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.campus-back:hover {
+  color: var(--primary);
+}
+
+/* 账单与备注 */
+.campus-order-bill {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 18px 16px;
+  border-top: 1px dashed var(--line);
+}
+
+.campus-order-bill-row {
+  display: flex;
+  justify-content: space-between;
+  color: var(--ink-2);
+  font-size: 13px;
+}
+
+.campus-order-bill-row b {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.campus-order-bill-row.is-total {
+  margin-top: 4px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.campus-order-bill-row.is-total b {
+  color: var(--primary-deep);
+  font-size: 19px;
+}
+
+[data-theme="dark"] .campus-order-bill-row.is-total b {
+  color: var(--primary-soft);
+}
+
+.campus-order-note {
+  margin: 0 18px 16px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: var(--warn-bg);
+  color: var(--warn);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+/* 时间线 */
+.campus-timeline {
+  margin: 0;
+  padding: 0 0 0 4px;
+  list-style: none;
+}
+
+.campus-timeline-item {
+  position: relative;
+  display: flex;
+  gap: 12px;
+  padding-bottom: 16px;
+}
+
+.campus-timeline-item:last-child {
+  padding-bottom: 0;
+}
+
+.campus-timeline-item::before {
+  content: "";
+  position: absolute;
+  top: 14px;
+  bottom: 0;
+  left: 5px;
+  width: 1px;
+  background: var(--line);
+}
+
+.campus-timeline-item:last-child::before {
+  display: none;
+}
+
+.campus-timeline-dot {
+  flex: none;
+  width: 11px;
+  height: 11px;
+  margin-top: 3px;
+  border: 2px solid var(--primary);
+  border-radius: 50%;
+  background: var(--primary);
+}
+
+/* 时间线只渲染已经发生的节点，所以全部为实心；最新一步加一圈柔光做区分 */
+.campus-timeline-item.is-current .campus-timeline-dot {
+  box-shadow: 0 0 0 3px var(--tint);
+}
+
+.campus-timeline-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 13px;
+}
+
+.campus-timeline-body b {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.campus-timeline-body span {
+  color: var(--muted);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 打印/退款记录行 */
+.campus-order-subhead {
+  margin: 16px 0 4px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.campus-print-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.campus-print-row:last-child {
+  border-bottom: 0;
+}
+
+.campus-print-row > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  font-size: 13px;
+}
+
+.campus-print-row .campus-muted {
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+
+/* 小工具类 */
+.campus-muted {
+  color: var(--muted);
+}
+
+.layui-table .is-num {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.campus-fact-code {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  word-break: break-all;
+}
+
 @media screen and (max-width: 1100px) {
   .campus-kpis {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2100,5 +2618,94 @@ a.campus-kpi:hover {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/* 订单工作台的窄屏适配：放在最后，避免被上面同断点的旧规则反超 */
+@media screen and (max-width: 1100px) {
+  .campus-order-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+}
+
+@media screen and (max-width: 767.98px) {
+  /* 窄屏改成单列：取餐号单独一行，避免左栏被虚线切出一条"断开"的窄条 */
+  .campus-order-card {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    padding: 12px 13px;
+  }
+
+  .campus-order-pick {
+    flex-direction: row;
+    align-items: baseline;
+    justify-content: flex-start;
+    gap: 6px;
+    padding: 0 0 8px;
+    border-right: 0;
+    border-bottom: 1px dashed var(--line);
+  }
+
+  .campus-order-pick-no {
+    font-size: 20px;
+  }
+
+  /* 金额与操作落到第二行通栏，按钮更容易点 */
+  .campus-order-side {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    min-width: 0;
+    padding-top: 10px;
+    border-top: 1px dashed var(--line);
+  }
+
+  .campus-order-amount {
+    font-size: 16px;
+  }
+
+  .campus-order-head-actions {
+    width: 100%;
+  }
+
+  .campus-order-head-actions .layui-btn,
+  .campus-order-head-actions form {
+    flex: 1;
+  }
+
+  .campus-order-head-actions form .layui-btn {
+    width: 100%;
+  }
+}
+
+/* 概览里今日经营整块可点，去掉链接默认下划线并给悬停反馈 */
+a.campus-order-stats {
+  text-decoration: none;
+}
+
+a.campus-order-stats:hover .campus-order-stat {
+  border-color: var(--tint-2);
+  box-shadow: var(--shadow-lift);
+}
+
+/* 订单明细表：5 列都带金额，窄屏收紧内边距让它一屏放下，别让「小计」滑到屏幕外 */
+@media screen and (max-width: 767.98px) {
+  .campus-order-table th,
+  .campus-order-table td {
+    padding: 8px 6px;
+    font-size: 12px;
+  }
+
+  .campus-order-table .campus-muted {
+    font-size: 11px;
+  }
+}
+
+/* 窄屏桌面上单价可以由「小计 ÷ 数量」倒推，优先保证小计可见 */
+@media screen and (max-width: 767.98px) {
+  .campus-order-table .is-unit-price {
+    display: none;
   }
 }

@@ -1,0 +1,146 @@
+<% content_for(:title, "订单管理") %>
+
+<%
+  # 各分区角标一次算好，视图里不再做查询
+  tab_counts = {
+    "pending" => @counts["paid"].to_i,
+    "making"  => @counts["accepted"].to_i,
+    "ready"   => @counts["ready"].to_i,
+    "unpaid"  => @counts["pending_payment"].to_i,
+    "done"    => %w[completed cancelled closed refunded refund_failed].sum { |s| @counts[s].to_i }
+  }
+  tab_labels = { "pending" => "待接单", "making" => "制作中", "ready" => "待取餐", "done" => "已结束", "unpaid" => "待支付" }
+  empty_hints = {
+    "pending" => "暂无待接单的订单，有新单会自动出现在这里。",
+    "making"  => "没有正在制作的订单。",
+    "ready"   => "没有待取餐的订单。",
+    "done"    => "今天还没有已结束的订单。",
+    "unpaid"  => "没有待支付的订单。"
+  }
+%>
+
+<%# 今日经营 + 待办：工作台的数字口径都在 controller 里算好，视图只展示 %>
+<div class="campus-order-stats">
+  <div class="campus-order-stat">
+    <span class="campus-order-stat-label">今日订单</span>
+    <b class="campus-order-stat-num"><%= @today_count %><small>单</small></b>
+  </div>
+  <div class="campus-order-stat">
+    <span class="campus-order-stat-label">今日营业额</span>
+    <b class="campus-order-stat-num">¥<%= money(@today_amount) %></b>
+  </div>
+  <div class="campus-order-stat<%= " is-warn" if @pending_count.positive? %>">
+    <span class="campus-order-stat-label">待接单</span>
+    <b class="campus-order-stat-num"><%= @pending_count %><small>单</small></b>
+  </div>
+  <div class="campus-order-stat<%= " is-danger" if @overdue_orders.any? %>">
+    <span class="campus-order-stat-label">超时未接</span>
+    <b class="campus-order-stat-num"><%= @overdue_orders.size %><small>单</small></b>
+  </div>
+</div>
+
+<% if @overdue_orders.any? %>
+  <div class="campus-alert is-danger">
+    <span class="campus-alert-ico">!</span>
+    <div class="campus-alert-txt">
+      <b>有 <%= @overdue_orders.size %> 单超过 <%= (Order::ACCEPT_TIMEOUT / 60).to_i %> 分钟未接单</b>
+      <span>最长等待 <%= @overdue_orders.map(&:waiting_minutes).max %> 分钟，顾客可能已经在催了</span>
+    </div>
+  </div>
+<% end %>
+
+<div class="campus-toolbar">
+  <div class="campus-chips">
+    <% tab_labels.each do |key, label| %>
+      <%= link_to orders_path(status: key),
+                  class: "campus-chip#{" is-on" if @tab == key}" do %>
+        <%= label %><b><%= tab_counts[key] %></b>
+      <% end %>
+    <% end %>
+  </div>
+
+  <div class="campus-toolbar-end">
+    <label class="campus-autorefresh" title="每 30 秒自动刷新一次列表">
+      <input type="checkbox" data-auto-refresh>
+      <span>自动刷新</span>
+    </label>
+    <%= link_to orders_path(status: @tab), class: "layui-btn layui-btn-sm layui-btn-primary" do %>
+      刷新
+    <% end %>
+  </div>
+</div>
+
+<% if @orders.any? %>
+  <div class="campus-order-list">
+    <% @orders.each do |order| %>
+      <div class="campus-order-card<%= " is-late" if order.accept_overdue? %>">
+        <div class="campus-order-pick">
+          <span class="campus-order-pick-no"><%= order.pickup_label %></span>
+          <span class="campus-order-pick-label">取餐号</span>
+        </div>
+
+        <div class="campus-order-main">
+          <div class="campus-order-top">
+            <span class="campus-order-type"><%= order.pickup_type_label %></span>
+            <span class="campus-order-time"><%= order.created_at.strftime("%H:%M") %></span>
+            <%= order_status_badge(order) %>
+            <%= order_wait_tag(order) %>
+          </div>
+
+          <div class="campus-order-items">
+            <%= order.order_items.map { |item| "#{item.good_name}×#{item.quantity}" }.join("、") %>
+          </div>
+
+          <% if order.remark.present? %>
+            <div class="campus-order-remark">备注：<%= order.remark %></div>
+          <% end %>
+          <% if order.pickup_type == "delivery" && order.address.present? %>
+            <div class="campus-order-address">送至：<%= order.address %> · <%= order.contact_name %> <%= order.contact_phone %></div>
+          <% end %>
+        </div>
+
+        <div class="campus-order-side">
+          <div class="campus-order-amount">¥<%= money(order.total_amount) %></div>
+          <div class="campus-order-actions">
+            <% if order.paid? %>
+              <%= button_to "接单", accept_order_path(order, status: @tab), method: :patch,
+                    class: "layui-btn layui-btn-sm" %>
+              <%= button_to "拒单退款", refuse_order_path(order, status: @tab), method: :patch,
+                    class: "layui-btn layui-btn-sm layui-btn-primary",
+                    onclick: "return confirm('拒单会全额退款 ¥#{money(order.total_amount)}，确认？')" %>
+            <% elsif order.accepted? %>
+              <%= button_to "出餐", ready_order_path(order, status: @tab), method: :patch,
+                    class: "layui-btn layui-btn-sm" %>
+            <% elsif order.ready? %>
+              <%= button_to "完成", complete_order_path(order, status: @tab), method: :patch,
+                    class: "layui-btn layui-btn-sm" %>
+            <% end %>
+            <%= link_to "详情", order_path(order, status: @tab), class: "layui-btn layui-btn-sm layui-btn-primary" %>
+          </div>
+        </div>
+      </div>
+    <% end %>
+  </div>
+
+  <% if @total_pages > 1 %>
+    <div class="campus-pager">
+      <% if @current_page <= 1 %>
+        <span class="campus-pager-btn is-disabled">上一页</span>
+      <% else %>
+        <%= link_to "上一页", orders_path(status: @tab, page: @current_page - 1), class: "campus-pager-btn" %>
+      <% end %>
+      <span class="campus-pager-info">第 <%= @current_page %> / <%= @total_pages %> 页 · 共 <%= @total_count %> 单</span>
+      <% if @current_page >= @total_pages %>
+        <span class="campus-pager-btn is-disabled">下一页</span>
+      <% else %>
+        <%= link_to "下一页", orders_path(status: @tab, page: @current_page + 1), class: "campus-pager-btn" %>
+      <% end %>
+    </div>
+  <% end %>
+<% else %>
+  <div class="campus-panel">
+    <div class="campus-panel-body campus-empty">
+      <%= empty_hints.fetch(@tab) %>
+    </div>
+  </div>
+<% end %>

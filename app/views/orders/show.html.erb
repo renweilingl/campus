@@ -1,0 +1,229 @@
+<% content_for(:title, "订单 #{@order.pickup_label}") %>
+
+<%
+  steps = [
+    [ "下单", @order.created_at ],
+    [ "支付", @order.paid_at ],
+    [ "接单", @order.accepted_at ],
+    [ "出餐", @order.ready_at ],
+    [ @order.pickup_type == "delivery" ? "送达" : "取餐", @order.completed_at ],
+    [ "取消", @order.cancelled_at ],
+    [ "关闭", @order.closed_at ]
+  ].select { |_, at| at.present? }
+  back_status = params[:status].presence || "pending"
+%>
+
+<div class="campus-order-head">
+  <div class="campus-order-head-main">
+    <%= link_to "← 返回订单列表", orders_path(status: back_status), class: "campus-back" %>
+    <div class="campus-order-head-title">
+      <div>
+        <div class="campus-title">取餐号 <%= @order.pickup_label %></div>
+        <div class="campus-panel-hint">订单号 <%= @order.order_no %> · <%= @order.pickup_type_label %></div>
+      </div>
+      <%= order_status_badge(@order) %>
+      <%= order_wait_tag(@order) %>
+    </div>
+  </div>
+
+  <div class="campus-order-head-actions">
+    <% if @order.paid? %>
+      <%= button_to "接单", accept_order_path(@order, status: back_status), method: :patch,
+            class: "layui-btn layui-btn-sm" %>
+      <%= button_to "拒单退款", refuse_order_path(@order, status: back_status), method: :patch,
+            class: "layui-btn layui-btn-sm layui-btn-primary",
+            onclick: "return confirm('拒单会全额退款 ¥#{money(@order.total_amount)}，确认？')" %>
+    <% elsif @order.accepted? %>
+      <%= button_to "出餐", ready_order_path(@order, status: back_status), method: :patch,
+            class: "layui-btn layui-btn-sm" %>
+    <% elsif @order.ready? %>
+      <%= button_to "完成", complete_order_path(@order, status: back_status), method: :patch,
+            class: "layui-btn layui-btn-sm" %>
+    <% end %>
+
+    <% if policy(@order).refund? %>
+      <%= button_to "全额退款", refund_order_path(@order), method: :patch,
+            class: "layui-btn layui-btn-sm layui-btn-danger",
+            onclick: "return confirm('确认全额退款 ¥#{money(@order.total_amount)}？退款后不可撤销')" %>
+    <% end %>
+
+    <%= button_to "重新打印", print_order_path(@order), method: :post,
+          class: "layui-btn layui-btn-sm layui-btn-primary" %>
+  </div>
+</div>
+
+<div class="campus-cols">
+  <div class="campus-stack">
+    <div class="campus-panel">
+      <div class="campus-panel-head">
+        <div class="campus-panel-title">菜品明细</div>
+        <span class="campus-panel-hint">共 <%= @order.item_count %> 份</span>
+      </div>
+      <table class="layui-table campus-order-table">
+        <thead>
+          <tr>
+            <th>菜品</th>
+            <th>规格 / 口味</th>
+            <th class="is-num is-unit-price">单价</th>
+            <th class="is-num">数量</th>
+            <th class="is-num">小计</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @order.order_items.each do |item| %>
+            <tr>
+              <td><%= item.good_name %></td>
+              <td class="campus-muted"><%= item.spec_and_flavor_text.presence || "-" %></td>
+              <td class="is-num is-unit-price">¥<%= money(item.unit_price) %></td>
+              <td class="is-num">×<%= item.quantity %></td>
+              <td class="is-num">¥<%= money(item.item_amount) %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+
+      <div class="campus-order-bill">
+        <div class="campus-order-bill-row"><span>商品小计</span><b>¥<%= money(@order.goods_amount) %></b></div>
+        <% if @order.packaging_fee.positive? %>
+          <div class="campus-order-bill-row"><span>打包费</span><b>¥<%= money(@order.packaging_fee) %></b></div>
+        <% end %>
+        <% if @order.delivery_fee.positive? %>
+          <div class="campus-order-bill-row"><span>配送费</span><b>¥<%= money(@order.delivery_fee) %></b></div>
+        <% end %>
+        <% if @order.discount_amount.positive? %>
+          <div class="campus-order-bill-row"><span>优惠</span><b>-¥<%= money(@order.discount_amount) %></b></div>
+        <% end %>
+        <div class="campus-order-bill-row is-total"><span>顾客实付</span><b>¥<%= money(@order.total_amount) %></b></div>
+      </div>
+
+      <% if @order.remark.present? %>
+        <div class="campus-order-note">备注：<%= @order.remark %></div>
+      <% end %>
+    </div>
+
+    <div class="campus-panel">
+      <div class="campus-panel-head">
+        <div class="campus-panel-title">订单进度</div>
+        <span class="campus-panel-hint">按发生时序</span>
+      </div>
+      <div class="campus-panel-body">
+        <ol class="campus-timeline">
+          <% steps.each_with_index do |(label, at), index| %>
+            <li class="campus-timeline-item<%= " is-current" if index == steps.size - 1 %>">
+              <span class="campus-timeline-dot"></span>
+              <div class="campus-timeline-body">
+                <b><%= label %></b>
+                <span><%= at.in_time_zone.strftime("%m-%d %H:%M:%S") %></span>
+              </div>
+            </li>
+          <% end %>
+        </ol>
+      </div>
+    </div>
+  </div>
+
+  <div class="campus-stack">
+    <div class="campus-panel">
+      <div class="campus-panel-head">
+        <div class="campus-panel-title">顾客与收货</div>
+      </div>
+      <div class="campus-panel-body">
+        <dl class="campus-facts">
+          <div class="campus-fact">
+            <dt class="campus-fact-label">顾客</dt>
+            <dd class="campus-fact-val"><%= @order.customer.display_name %></dd>
+          </div>
+          <div class="campus-fact">
+            <dt class="campus-fact-label">取餐方式</dt>
+            <dd class="campus-fact-val"><%= @order.pickup_type_label %></dd>
+          </div>
+          <% if @order.contact_name.present? %>
+            <div class="campus-fact">
+              <dt class="campus-fact-label">收货人</dt>
+              <dd class="campus-fact-val"><%= @order.contact_name %> <%= @order.contact_phone %></dd>
+            </div>
+          <% end %>
+          <% if @order.address.present? %>
+            <div class="campus-fact">
+              <dt class="campus-fact-label">地址</dt>
+              <dd class="campus-fact-val"><%= @order.address %></dd>
+            </div>
+          <% end %>
+          <div class="campus-fact">
+            <dt class="campus-fact-label">下单时间</dt>
+            <dd class="campus-fact-val"><%= @order.created_at.in_time_zone.strftime("%Y-%m-%d %H:%M:%S") %></dd>
+          </div>
+        </dl>
+      </div>
+    </div>
+
+    <div class="campus-panel">
+      <div class="campus-panel-head">
+        <div class="campus-panel-title">支付信息</div>
+      </div>
+      <div class="campus-panel-body">
+        <% payment = @order.successful_payment %>
+        <% if payment %>
+          <dl class="campus-facts">
+            <div class="campus-fact">
+              <dt class="campus-fact-label">支付金额</dt>
+              <dd class="campus-fact-val">¥<%= money(payment.amount) %></dd>
+            </div>
+            <div class="campus-fact">
+              <dt class="campus-fact-label">支付时间</dt>
+              <dd class="campus-fact-val"><%= payment.paid_at&.in_time_zone&.strftime("%m-%d %H:%M:%S") || "-" %></dd>
+            </div>
+            <div class="campus-fact">
+              <dt class="campus-fact-label">微信单号</dt>
+              <dd class="campus-fact-val campus-fact-code"><%= payment.transaction_id.presence || "-" %></dd>
+            </div>
+          </dl>
+        <% else %>
+          <p class="campus-muted">
+            <%= @order.pending_payment? ? "顾客尚未支付，超时将自动关单。" : "没有成功支付的记录。" %>
+          </p>
+        <% end %>
+
+        <% if @refunds.any? %>
+          <div class="campus-order-subhead">退款记录</div>
+          <% @refunds.each do |refund| %>
+            <div class="campus-print-row">
+              <div>
+                <b>¥<%= money(refund.amount) %></b>
+                <span class="campus-muted"><%= refund.reason %> · <%= refund.created_at.in_time_zone.strftime("%m-%d %H:%M") %></span>
+              </div>
+              <span class="<%= refund.success? ? "layui-badge layui-bg-green" : "layui-badge-rim" %>"><%= refund.status_label %></span>
+            </div>
+          <% end %>
+        <% end %>
+      </div>
+    </div>
+
+    <div class="campus-panel">
+      <div class="campus-panel-head">
+        <div class="campus-panel-title">打印记录</div>
+        <span class="campus-panel-hint">失败不影响订单</span>
+      </div>
+      <div class="campus-panel-body">
+        <% if @print_jobs.any? %>
+          <% @print_jobs.each do |job| %>
+            <div class="campus-print-row">
+              <div>
+                <b><%= job.printer.name %></b>
+                <span class="campus-muted">
+                  <%= job.printed_at ? job.printed_at.in_time_zone.strftime("%m-%d %H:%M") : job.created_at.in_time_zone.strftime("%m-%d %H:%M") %>
+                  <% if job.last_error.present? %> · <%= job.last_error %><% end %>
+                </span>
+              </div>
+              <span class="<%= job.printed? ? "layui-badge layui-bg-green" : (job.failed? ? "layui-badge layui-bg-red" : "layui-badge-rim") %>">
+                <%= job.status_label %>
+              </span>
+            </div>
+          <% end %>
+        <% else %>
+          <p class="campus-muted">还没有打印记录。点上方「重新打印」可以立即出票。</p>
+        <% end %>
+      </div>
+    </div>
+  </div>
+</div>

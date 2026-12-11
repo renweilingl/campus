@@ -42,7 +42,13 @@ class GoodsController < ApplicationController
   def destroy
     authorize @good
     @good.destroy
-    redirect_to goods_path, notice: "菜品已删除"
+    # 有历史订单的菜品会被 restrict_with_error 拦住（OrderItem 靠它还原订单），
+    # 这时给一条可操作的引导，而不是假装删成功了
+    if @good.destroyed?
+      redirect_to goods_path, notice: "菜品已删除"
+    else
+      redirect_to goods_path, alert: "「#{@good.name}」已有历史订单，不能删除；可以从编辑页改为下架"
+    end
   end
 
   private

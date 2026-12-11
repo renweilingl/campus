@@ -27,5 +27,14 @@ class DashboardController < ApplicationController
     @printers_total = current_user.printers.count
     @printers_enabled = current_user.printers.where(enabled: true).count
     @hours = @shop.business_hours.order(:start_time)
+
+    # 今日经营：订单进系统之后，概览的第一屏就该是「今天卖了多少、有没有单没接」。
+    # 口径与订单工作台一致：取消/关闭不计入单量，营业额只算收到钱或已履约的单。
+    orders = @shop.orders
+    @today_orders_count = orders.today.where.not(status: %w[cancelled closed]).count
+    @today_amount = orders.today.where(status: %w[paid accepted ready completed]).sum(:total_amount)
+    @today_refunded = orders.today.where(status: "refunded").sum(:total_amount)
+    @pending_orders_count = orders.pending_accept.count
+    @overdue_orders_count = orders.pending_accept.where(paid_at: ..Order::ACCEPT_TIMEOUT.ago).count
   end
 end

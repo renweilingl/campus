@@ -53,7 +53,12 @@ class ShopsController < ApplicationController
   def destroy
     authorize @shop
     @shop.destroy
-    redirect_to shops_path, notice: "门店已删除"
+    # 有订单的门店是财务凭证的归属，不能物理删除；要停业请用「营业状态」开关
+    if @shop.destroyed?
+      redirect_to shops_path, notice: "门店已删除"
+    else
+      redirect_to shops_path, alert: "「#{@shop.name}」已有历史订单，不能删除；可以把营业状态改为打烊"
+    end
   end
 
   def toggle_status

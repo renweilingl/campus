@@ -73,6 +73,52 @@ module API
         # 下单页要据此屏蔽"去结算"，前端不用自己算营业时段
         expose(:open_now) { |shop| shop.open_now? }
       end
+
+      # 订单侧只暴露小程序要渲染的字段：内部 id 给了无害，但门店/顾客归属不再下发。
+      # 金额一律整数分，前端除以 100 展示。
+      class OrderItemFlavor < Grape::Entity
+        expose :group_name
+        expose :flavor_name
+        expose :price
+      end
+
+      class OrderItem < Grape::Entity
+        expose :id
+        expose :good_id
+        expose :good_name
+        expose :spec_name
+        expose :unit
+        expose :quantity
+        expose :unit_price
+        expose :item_amount
+        expose :flavor_summary
+        expose(:flavor_text) { |item| item.flavor_text }
+        expose :order_item_flavors, as: :flavors, using: OrderItemFlavor
+      end
+
+      class Order < Grape::Entity
+        expose :id
+        expose :order_no
+        expose :pickup_no
+        expose :pickup_label
+        expose :status
+        expose(:status_label) { |order| order.status_label }
+        expose :pickup_type
+        expose(:pickup_type_label) { |order| order.pickup_type_label }
+        expose :goods_amount
+        expose :packaging_fee
+        expose :delivery_fee
+        expose :discount_amount
+        expose :total_amount
+        expose :remark
+        expose :contact_name
+        expose :contact_phone
+        expose :address
+        expose :created_at
+        expose :paid_at
+        expose :expire_at
+        expose :order_items, as: :items, using: OrderItem
+      end
     end
   end
 end

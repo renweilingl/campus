@@ -9,6 +9,19 @@ Rails.application.routes.draw do
 
   root "dashboard#show"
 
+  # 订单工作台：商家端只做「看单 + 推进状态」，不提供新建——订单只来自小程序下单，
+  # 后台手建的单既没有支付流水也没有顾客，等于脏数据。
+  resources :orders, only: %i[index show] do
+    member do
+      patch :accept   # 待接单 → 制作中
+      patch :refuse   # 拒单 = 全额退款
+      patch :ready    # 制作中 → 待取餐
+      patch :complete # 待取餐 → 已完成
+      patch :refund   # 全额退款
+      post :print     # 重新出票
+    end
+  end
+
   get "login", to: "sessions#new", as: :login
   post "login", to: "sessions#create"
   delete "logout", to: "sessions#destroy", as: :logout

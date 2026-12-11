@@ -56,6 +56,16 @@ module API
         error!({ code: e.code, message: e.message }, 422)
       end
 
+      # 下单链路的业务拒绝（下架、库存不足、起送价…）：422 + 可直接 toast 的中文
+      rescue_from ::OrderError do |e|
+        error!({ code: e.code, message: e.message }, 422)
+      end
+
+      # 微信支付侧的错误是上游不可用，不是用户的错，所以 502 而不是 422
+      rescue_from ::WechatPay::Error do |e|
+        error!({ code: e.code, message: e.message }, 502)
+      end
+
       # 兜底：未预期的异常不把堆栈和内部信息吐给客户端，真实原因进日志
       rescue_from :all do |e|
         Rails.logger.error("API 异常：#{e.class}: #{e.message}\n#{Array(e.backtrace).first(10).join("\n")}")

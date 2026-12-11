@@ -120,3 +120,39 @@ layui.use([ "element", "form" ], function () {
   // 服务端已按推荐排好序，首次进入只需初始化可见性
   applyFilter();
 })();
+
+// 订单工作台的自动刷新：店员把页面挂在备餐台上，不想每单都手点刷新。
+// 只刷新页面本身（服务端渲染），不做局部替换——状态、角标、统计口径统一由后端算。
+(function () {
+  var toggle = document.querySelector("[data-auto-refresh]");
+  if (!toggle) return;
+
+  var KEY = "campus-orders-autorefresh";
+  var INTERVAL = 30000;
+  var timer = null;
+
+  function start() {
+    if (timer) return;
+    timer = window.setInterval(function () {
+      // 切到别的标签页时别刷，回来再继续；顺便省掉无谓请求
+      if (document.visibilityState === "visible") window.location.reload();
+    }, INTERVAL);
+  }
+
+  function stop() {
+    if (!timer) return;
+    window.clearInterval(timer);
+    timer = null;
+  }
+
+  var saved = true;
+  try { saved = window.localStorage.getItem(KEY) !== "0"; } catch (e) { /* 隐私模式 */ }
+
+  toggle.checked = saved;
+  if (saved) start();
+
+  toggle.addEventListener("change", function () {
+    try { window.localStorage.setItem(KEY, toggle.checked ? "1" : "0"); } catch (e) { /* 忽略 */ }
+    if (toggle.checked) { start(); } else { stop(); }
+  });
+})();
