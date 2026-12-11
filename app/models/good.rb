@@ -9,11 +9,13 @@ class Good < ApplicationRecord
   validates :shop, presence: { message: "必须存在" }
   validates :category, presence: { message: "必须存在" }
 
-  # 删菜品要连带删规格，否则 good_specs.good_id 的外键会挡住删除
-  has_many :specs, class_name: "GoodSpec", foreign_key: :good_id,
-                   inverse_of: :good, dependent: :destroy
+  # 删菜品要连带删规格，否则 good_specs.good_id 的外键会挡住删除。
+  # 默认按推荐降序，菜单接口和小程序都直接用这个顺序，不必各自再排一次
+  has_many :specs, -> { order(recommend: :desc, id: :asc) },
+           class_name: "GoodSpec", foreign_key: :good_id,
+           inverse_of: :good, dependent: :destroy
   # 口味分组同样从属于菜品，删菜品要连带删，否则外键挡住删除
-  has_many :flavor_groups, dependent: :destroy
+  has_many :flavor_groups, -> { order(recommend: :desc, id: :asc) }, dependent: :destroy
 
   # 金额字段以“分”存储；表单与列表统一走 *_in_yuan 读写，避免各处手写 / 100.0
   MONEY_ATTRIBUTES = %i[price].freeze
@@ -55,6 +57,9 @@ class Good < ApplicationRecord
   # image_url 是 OSS 对象路径，拼上 bucket 访问域名才是浏览器能用的地址
   def image_display_url
     return if image_url.blank?
+    # 没配 OSS 凭证时（本地、CI、新环境）返回 nil 让前端显示占位图，
+    # 而不是让整个菜单接口因为一次签名失败 500
+    return if ENV["ALIYUN_ACCESS_KEY_ID"].blank? || ENV["ALIYUN_ACCESS_KEY_SECRET"].blank?
 
     FileMap.new(AliyunOss.instance.path_to_url(image_url), "img").secrity_src
   end

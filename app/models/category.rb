@@ -6,6 +6,11 @@ class Category < ApplicationRecord
   belongs_to :shop, optional: true
   # 删分类要连带删菜品，否则 goods.category_id 的外键会挡住删除
   has_many :goods, dependent: :destroy
+
+  # 小程序菜单只出在售菜品。单独开一条关联是为了让接口能 includes 一次预加载，
+  # 避免「取分类 → 逐个分类查菜品」的 N+1。
+  has_many :on_sale_goods, -> { where(on_sale: true).order(recommend: :desc, id: :asc) },
+           class_name: "Good"
   validates :user, presence: { message: "必须存在" }
   validates :shop, presence: { message: "必须存在" }
 

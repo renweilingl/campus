@@ -37,11 +37,10 @@ gem "audited"
 gem "oauth2"
 gem "jwt"
 
-# 异步任务 / Redis
-gem "sidekiq", "~> 7.0"
-gem "connection_pool", "~> 2.4"
-gem "redis", "~> 4"
-gem "redis-namespace"
+# 异步任务：Solid Queue 直接建在主库，不引 Redis。
+# deploy.yml 的 SOLID_QUEUE_IN_PUMA 和 config/puma.rb 的 plugin :solid_queue 都依赖它，
+# 之前装的 sidekiq 与这套部署假设矛盾，且没有 worker 进程，等于没有队列。
+gem "solid_queue", "~> 1.0"
 
 # Grape API
 gem "grape"

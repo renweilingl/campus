@@ -3,6 +3,10 @@ Rails.application.routes.draw do
   # Can be used by load balancers and uptime monitors to verify that the app is live.
   get "up" => "rails/health#show", as: :rails_health_check
 
+  # 顾客端小程序 API（Grape）。它是独立挂载的 Rack 应用，不经过 ApplicationController，
+  # 所以既不吃 require_login 也不吃 CSRF；鉴权由 API::V1::Base 自己的 token 校验负责。
+  mount API::V1::Root => "/api"
+
   root "dashboard#show"
 
   get "login", to: "sessions#new", as: :login

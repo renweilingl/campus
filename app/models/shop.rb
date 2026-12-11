@@ -51,6 +51,23 @@ class Shop < ApplicationRecord
     end
   end
 
+  # 当前是否在营业：门店开关为开，且此刻落在任一时段内。
+  # 没有配任何营业时段时视为不限——店主还没设，不能让小程序直接打不开。
+  # 跨天段（22:00-02:00）由 BusinessHour#minute_intervals 拆成两段，这里只管判断落点。
+  def open_now?(at = Time.current)
+    return false unless status
+
+    hours = business_hours.to_a
+    return true if hours.empty?
+
+    local = at.in_time_zone
+    minute = local.hour * 60 + local.min
+
+    hours.any? do |hour|
+      hour.minute_intervals.any? { |from, to| from <= minute && minute < to }
+    end
+  end
+
   private
     # 无条件覆盖：即使有人绕过表单塞进一个 store_code，也以系统生成的为准
     def assign_store_code

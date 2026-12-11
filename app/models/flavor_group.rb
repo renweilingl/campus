@@ -5,8 +5,9 @@ class FlavorGroup < ApplicationRecord
   belongs_to :good, optional: true
   validates :good, presence: { message: "必须存在" }
 
-  # 删分组要连带删口味，否则 flavors.flavor_group_id 的外键会挡住删除
-  has_many :flavors, dependent: :destroy
+  # 删分组要连带删口味，否则 flavors.flavor_group_id 的外键会挡住删除。
+  # 默认按推荐降序，菜单接口直接复用这个顺序
+  has_many :flavors, -> { order(recommend: :desc, id: :asc) }, dependent: :destroy
 
   validates :name, presence: { message: "不能为空" },
                    length: { maximum: 20, message: "不能超过 20 个字符" },

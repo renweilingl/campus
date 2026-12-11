@@ -49,8 +49,7 @@ Rails.application.configure do
   # Replace the default in-process memory cache store with a durable alternative.
   # config.cache_store = :mem_cache_store
 
-  # Replace the default in-process and non-durable queuing backend for Active Job.
-  # config.active_job.queue_adapter = :resque
+  # 后台任务用 Solid Queue，具体配置见本文件末尾「后台任务」一段。
 
   # Ignore bad email addresses and do not raise email delivery errors.
   # Set this to true and configure the email server for immediate delivery to raise delivery errors.
@@ -77,6 +76,13 @@ Rails.application.configure do
 
   # Only use :id for inspections in production.
   config.active_record.attributes_for_inspect = [ :id ]
+
+  # 打印小票、支付查单、超时关单都靠后台任务，必须落库而不是走 :async（进程重启即丢）。
+  # Solid Queue 建在主库，配合 config/puma.rb 的 plugin :solid_queue 在 web 进程内跑 supervisor。
+  #
+  # 刻意不设 config.solid_queue.connects_to：那要求 database.yml 里有一个独立的 queue 库，
+  # 而 database.yml 被 gitignore，多库配置进不了仓库，线上不会凭空多出这个库。
+  config.active_job.queue_adapter = :solid_queue
 
   # Enable DNS rebinding protection and other `Host` header attacks.
   # config.hosts = [

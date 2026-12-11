@@ -16,6 +16,11 @@ module Campus
     # Common ones are `templates`, `generators`, or `middleware`, for example.
     config.autoload_lib(ignore: %w[assets tasks])
 
+    # 订单时间、营业时段判断、微信支付 time_expire 全部按北京时间算。
+    # 库里统一存 UTC，读出来按 +08:00 展示，避免"现在是否营业"差 8 小时。
+    config.time_zone = "Asia/Shanghai"
+    config.active_record.default_timezone = :utc
+
     # Configuration for the application, engines, and railties goes here.
     #
     # These settings can be overridden in specific environments using the files
